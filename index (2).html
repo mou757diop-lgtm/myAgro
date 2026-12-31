@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MY AGRO — Agriculture connectée</title>
+<style>
+:root{--green:#2e7d32;--light:#eef7ee;--dark:#173b1a;--orange:#e65100}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;background:#f4f7f4;color:#222}
+header{background:var(--green);color:white;padding:18px 16px 12px;text-align:center}
+header h1{margin:0 0 4px;font-size:24px} header p{margin:0;font-size:14px}
+nav{display:flex;position:sticky;top:0;z-index:5;background:var(--dark);overflow-x:auto}
+nav button{flex:1;min-width:84px;background:none;border:0;color:#cfe8d0;padding:12px 6px;font:inherit;font-size:13px;font-weight:bold;cursor:pointer;border-bottom:3px solid transparent;margin:0;border-radius:0;width:auto}
+nav button.active{color:#fff;border-bottom-color:#9be39f}
+main{max-width:650px;margin:16px auto;padding:0 14px}
+.tab{display:none}.tab.active{display:block}
+.card{background:white;border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #0001}
+h2{color:var(--dark);font-size:19px;margin-top:0}
+h3{color:var(--dark);font-size:16px;margin:14px 0 6px}
+label{display:block;font-weight:bold;margin:12px 0 6px;font-size:14px}
+input,select,textarea,button{width:100%;font:inherit;border-radius:10px}
+input,select,textarea{border:1px solid #ccc;padding:11px;background:#fff}
+textarea{min-height:100px;resize:vertical}
+button{border:0;padding:12px;margin-top:10px;background:var(--green);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#546e55}
+button.light{background:#e8f3e8;color:#1f5b24}
+button.wa{background:#25d366;color:#073b1b}
+button.del{background:#fdecea;color:#b71c1c;width:auto;padding:6px 12px;margin:0;font-size:13px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.item{border:1px solid #e2eae2;border-radius:12px;padding:12px;margin-top:10px;background:#fafcfa}
+.item .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.item b{color:var(--dark)}
+.item.done span.t{text-decoration:line-through;color:#888}
+.tot{display:flex;gap:8px;margin-top:10px}
+.tot div{flex:1;border-radius:12px;padding:10px;text-align:center;font-size:13px;background:var(--light)}
+.tot strong{display:block;font-size:16px;margin-top:3px}
+.neg{color:#b71c1c}.pos{color:#1b5e20}
+.small{font-size:13px;color:#666}
+.empty{color:#888;font-size:14px;text-align:center;margin:12px 0 0}
+.pill{display:inline-block;background:var(--light);color:var(--dark);border-radius:20px;padding:3px 10px;font-size:12px;margin:2px 4px 2px 0}
+#preview{width:100%;max-height:330px;object-fit:contain;border-radius:12px;margin-top:12px;display:none;background:#eee}
+#prompt,#fiche{white-space:pre-wrap;background:#f7faf7;border-left:4px solid var(--green);padding:12px;border-radius:8px;display:none}
+#msgPreview{white-space:pre-wrap;background:#f7faf7;border-left:4px solid #25d366;padding:12px;border-radius:8px;margin-top:10px;display:none}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hero button{background:var(--light);color:var(--dark);text-align:left;padding:14px;margin:0;font-size:14px;line-height:1.3}
+.hero button span{display:block;font-size:26px;margin-bottom:4px}
+.line{display:flex;justify-content:space-between;gap:8px;padding:8px 4px;border-bottom:1px solid #edf2ed;font-size:14px}
+.warn{background:#fff4e5;border-left:4px solid var(--orange);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+.good{background:var(--light);border-left:4px solid var(--green);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+@media print{
+  header,nav,.no-print,#photoCard,#formCard,#promptCard,button{display:none!important}
+  body{background:white}.card{box-shadow:none}
+  .tab{display:none!important}#tab-diag{display:block!important}
+  #fiche{display:block!important;border:0}
+}
+</style>
+<meta name="theme-color" content="#2e7d32">
+<meta name="description" content="Application agricole pour les agriculteurs sénégalais : diagnostic, ferme, élevage, météo, irrigation, sol, scanner et vente.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MY AGRO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+
+<header>
+  <h1>🌱 MY AGRO</h1>
+  <p>Moderniser, accompagner, gérer, vendre</p>
+</header>
+
+<nav>
+  <button class="active" data-tab="home">🏠 Accueil</button>
+  <button data-tab="diag">🔎 Diagnostic</button>
+  <button data-tab="ferme">🚜 Ma ferme</button>
+  <button data-tab="elevage">🐔 Élevage</button>
+  <button data-tab="climat">🌦️ Climat et eau</button>
+  <button data-tab="sante">🧪 Sol et santé</button>
+  <button data-tab="scan">📷 Scanner</button>
+  <button data-tab="conseils">📘 Conseils</button>
+  <button data-tab="vendre">💰 Vendre</button>
+</nav>
+
+<main>
+
+<!-- ACCUEIL -->
+<div class="tab active" id="tab-home">
+  <section class="card">
+    <h2>Bienvenue sur MY AGRO</h2>
+    <p class="small">Une application simple, pensée pour les agriculteurs sénégalais. Tout est enregistré sur ton téléphone.</p>
+    <div class="hero">
+      <button data-go="diag"><span>🔎</span><b>Modernisation</b><br>Diagnostic des cultures avec photo et IA</button>
+      <button data-go="conseils"><span>📘</span><b>Accompagnement</b><br>Fiches et calendrier par culture</button>
+      <button data-go="ferme"><span>🚜</span><b>Gestion de la ferme</b><br>Parcelles, dépenses, recettes, tâches</button>
+      <button data-go="vendre"><span>💰</span><b>Vente des produits</b><br>Annonces prêtes pour WhatsApp et Facebook</button>
+      <button data-go="elevage"><span>🐔</span><b>Élevage</b><br>Lots d'animaux, pertes, ventes et soins</button>
+      <button data-go="ferme"><span>📦</span><b>Stock et intrants</b><br>Semences, engrais, aliments : alertes de stock bas</button>
+      <button data-go="climat"><span>🌦️</span><b>Climat et eau</b><br>Températures, météo 7 jours, besoin en eau</button>
+      <button data-go="sante"><span>🧪</span><b>Sol et santé</b><br>Texture du sol, maladies, suivi des problèmes</button>
+      <button data-go="scan"><span>📷</span><b>Scanner</b><br>Scan de feuille, codes QR et codes-barres</button>
+    </div>
+  </section>
+  <section class="card no-print" id="installCard" style="display:none">
+    <h2>📲 Installer MY AGRO</h2>
+    <p class="small" id="installTxt">Ajoute l'application sur l'écran d'accueil : elle s'ouvre comme une vraie application, même avec une connexion faible.</p>
+    <button id="installBtn" style="display:none" onclick="lancerInstall()">📲 Installer l'application</button>
+  </section>
+
+  <section class="card">
+    <h2>📊 Ma ferme en un coup d'œil</h2>
+    <div id="resume"></div>
+  </section>
+</div>
+
+<!-- DIAGNOSTIC -->
+<div class="tab" id="tab-diag">
+  <section class="card" id="photoCard">
+    <h2>📸 1. Photo de la plante</h2>
+    <input id="photo" type="file" accept="image/*" capture="environment">
+    <img id="preview" alt="Photo de la plante">
+    <p class="small">Prends idéalement 2 à 3 photos : plante entière, feuille malade de près et dessous de la feuille.</p>
+  </section>
+
+  <section class="card" id="formCard">
+    <h2>🌱 2. Informations sur la culture</h2>
+    <label for="culture">Culture</label>
+    <select id="culture"></select>
+
+    <label for="stade">Stade</label>
+    <select id="stade">
+      <option>Jeune plant</option><option>Croissance</option>
+      <option>Floraison</option><option>Fructification</option>
+      <option>Proche de la récolte</option>
+    </select>
+
+    <label for="symptomes">Symptômes observés</label>
+    <textarea id="symptomes" placeholder="Ex. feuilles jaunes, feuilles enroulées, taches, insectes, flétrissement..."></textarea>
+
+    <label for="eau">Arrosage</label>
+    <select id="eau">
+      <option>Normal</option><option>Insuffisant</option>
+      <option>Très fréquent</option><option>Irrégulier</option><option>Je ne sais pas</option>
+    </select>
+
+    <label for="insectes">Présence d'insectes ?</label>
+    <select id="insectes"><option>Non</option><option>Oui</option><option>Je ne sais pas</option></select>
+
+    <label for="sol">Sol / situation</label>
+    <textarea id="sol" placeholder="Ex. sol sableux, Niayes, plein soleil, après une forte pluie..."></textarea>
+
+    <button onclick="preparerAnalyse()">🔎 Préparer l'analyse IA</button>
+  </section>
+
+  <section class="card no-print" id="iaCard">
+    <h2>✨ Analyse IA automatique</h2>
+    <p class="small">L'IA regarde ta photo et répond directement, sans copier-coller. <b>La photo est envoyée au fournisseur d'IA que tu choisis</b> (Google Gemini, Anthropic, ou ton propre service). Voir la configuration ci-dessous.</p>
+    <button id="iaBtn" onclick="analyserIA()">✨ Analyser avec l'IA</button>
+    <div id="iaStatut"></div>
+    <details style="margin-top:12px">
+      <summary style="cursor:pointer;font-weight:bold;font-size:14px">⚙️ Configuration de l'IA</summary>
+      <label for="iaProv">Fournisseur d'IA</label>
+      <select id="iaProv" onchange="majProvIA()">
+        <option value="gemini">Google Gemini (gratuit, sans carte bancaire)</option>
+        <option value="anthropic">Anthropic Claude (payant, clé API)</option>
+        <option value="service">Mon propre service (Cloudflare ou autre)</option>
+      </select>
+
+      <div id="provGemini">
+        <p class="small">La clé Gemini est enregistrée <b>uniquement dans le navigateur de ce téléphone</b> et envoyée seulement à Google. Tu la crées gratuitement sur <b>aistudio.google.com</b> (bouton « Get API key »). L'offre gratuite a des limites d'usage par minute et par jour, et Google peut utiliser les données envoyées via l'offre gratuite pour améliorer ses produits : n'envoie que des photos de plantes. Elle n'est peut-être pas disponible dans tous les pays.</p>
+        <label for="iaGKey">Clé API Google Gemini</label>
+        <input id="iaGKey" type="password" autocomplete="off" placeholder="AIza...">
+        <label for="iaGModel">Modèle</label>
+        <input id="iaGModel" placeholder="gemini-3.5-flash-lite">
+        <p class="small">Si Google renomme ou retire ce modèle, remplace-le par un autre modèle « flash » listé sur aistudio.google.com.</p>
+      </div>
+
+      <div id="provAnthropic" style="display:none">
+        <p class="small">Ta clé API Anthropic est enregistrée <b>uniquement dans le navigateur de ce téléphone</b> et envoyée seulement à Anthropic. Ce mode est payant à l'usage. Ne l'utilise pas si tu partages ce téléphone ou ce fichier : chacun doit alors avoir sa propre clé.</p>
+        <label for="iaKey">Clé API Anthropic</label>
+        <input id="iaKey" type="password" autocomplete="off" placeholder="sk-ant-...">
+      </div>
+
+      <div id="provService" style="display:none">
+        <label for="iaUrl">Adresse du service</label>
+        <input id="iaUrl" type="url" inputmode="url" placeholder="https://myagro-ia.ton-compte.workers.dev">
+        <label for="iaCode">Code d'accès</label>
+        <input id="iaCode" type="password" autocomplete="off" placeholder="Le code choisi à l'installation">
+      </div>
+      <button class="light" onclick="saveIA()">💾 Enregistrer</button>
+      <button class="secondary" onclick="effacerIA()">🗑️ Effacer la clé et la configuration de ce téléphone</button>
+      <p class="small">Sans configuration, utilise les étapes 3 et 4 ci-dessous (prompt à copier dans Claude ou ChatGPT).</p>
+    </details>
+  </section>
+
+  <section class="card" id="promptCard">
+    <h2>🤖 3. Prompt d'analyse</h2>
+    <p class="small">Cette version fonctionne sans clé API : elle prépare une analyse précise que tu peux envoyer à une IA avec la photo.</p>
+    <div id="prompt"></div>
+    <button onclick="copierPrompt()">📋 Copier le prompt</button>
+    <button class="secondary" onclick="window.open('https://claude.ai/','_blank')">🤖 Ouvrir Claude</button>
+    <button class="secondary" onclick="window.open('https://chatgpt.com/','_blank')">🤖 Ouvrir ChatGPT</button>
+  </section>
+
+  <section class="card no-print">
+    <h2>📄 4. Générer la fiche technique</h2>
+    <p class="small">Après avoir obtenu l'analyse IA, colle sa réponse ci-dessous. MY AGRO la transforme en fiche imprimable.</p>
+    <textarea id="reponseIA" placeholder="Colle ici la réponse de l'IA..."></textarea>
+    <button onclick="genererFiche()">📄 Générer la fiche technique</button>
+    <button class="light" onclick="window.print()">🖨️ Imprimer / Enregistrer en PDF</button>
+  </section>
+
+  <section class="card">
+    <h2>📑 Fiche technique</h2>
+    <div id="fiche"></div>
+  </section>
+</div>
+
+<!-- MA FERME -->
+<div class="tab" id="tab-ferme">
+  <section class="card">
+    <h2>🏡 Ma ferme</h2>
+    <label for="fNom">Nom de la ferme</label>
+    <input id="fNom" placeholder="Ex. Ferme Ndiaye">
+    <div class="row">
+      <div><label for="fLieu">Lieu</label><input id="fLieu" placeholder="Ex. Thiès"></div>
+      <div><label for="fTel">Téléphone / WhatsApp</label><input id="fTel" type="tel" placeholder="77 000 00 00"></div>
+    </div>
+    <button class="light" onclick="saveProfil()">💾 Enregistrer</button>
+  </section>
+
+  <section class="card">
+    <h2>🌾 Mes parcelles</h2>
+    <label for="pNom">Nom de la parcelle</label>
+    <input id="pNom" placeholder="Ex. Parcelle 1">
+    <div class="row">
+      <div><label for="pCult">Culture</label><select id="pCult"></select></div>
+      <div><label for="pSurf">Surface (m²)</label><input id="pSurf" type="number" min="0" inputmode="numeric" placeholder="1000"></div>
+    </div>
+    <label for="pDate">Date de semis</label>
+    <input id="pDate" type="date">
+    <button onclick="addParcelle()">➕ Ajouter la parcelle</button>
+    <div id="listParcelles"></div>
+  </section>
+
+  <section class="card">
+    <h2>💵 Dépenses et recettes</h2>
+    <div class="row">
+      <div><label for="mType">Type</label><select id="mType"><option value="dep">Dépense</option><option value="rec">Recette</option></select></div>
+      <div><label for="mMont">Montant (FCFA)</label><input id="mMont" type="number" min="0" inputmode="numeric" placeholder="15000"></div>
+    </div>
+    <label for="mLib">Détail</label>
+    <input id="mLib" placeholder="Ex. semences, engrais, vente de tomates...">
+    <button onclick="addMouv()">➕ Ajouter</button>
+    <div class="tot" id="totaux"></div>
+    <div id="listMouv"></div>
+  </section>
+
+  <section class="card">
+    <h2>✅ Tâches à faire</h2>
+    <div class="row">
+      <input id="tTxt" placeholder="Ex. arroser, traiter, désherber..." style="flex:2">
+      <input id="tDate" type="date">
+    </div>
+    <button onclick="addTache()">➕ Ajouter la tâche</button>
+    <div id="listTaches"></div>
+  </section>
+
+  <section class="card">
+    <h2>📦 Stock et intrants</h2>
+    <p class="small">Semences, engrais, aliments, produits de traitement, récoltes stockées... Une alerte s'affiche quand le stock passe sous le seuil.</p>
+    <label for="kNom">Article</label>
+    <input id="kNom" placeholder="Ex. engrais NPK, aliment dindes, semences de tomate...">
+    <label for="kCode">Code-barres / QR (optionnel)</label>
+    <input id="kCode" placeholder="Scanne-le dans l'onglet Scanner, ou saisis-le">
+    <div class="row">
+      <div><label for="kQte">Quantité</label><input id="kQte" type="number" min="0" inputmode="decimal" placeholder="10"></div>
+      <div><label for="kUnite">Unité</label>
+        <select id="kUnite"><option>kg</option><option>sacs</option><option>litres</option><option>sachets</option><option>doses</option><option>pièces</option></select>
+      </div>
+    </div>
+    <label for="kSeuil">Seuil d'alerte (optionnel)</label>
+    <input id="kSeuil" type="number" min="0" inputmode="decimal" placeholder="2">
+    <button onclick="addStock()">➕ Ajouter au stock</button>
+    <div id="listStock"></div>
+  </section>
+</div>
+
+<!-- CLIMAT ET EAU -->
+<div class="tab" id="tab-climat">
+  <section class="card">
+    <h2>🌦️ Météo et températures</h2>
+    <p class="small">Prévisions gratuites sur 7 jours (Open-Meteo). Il faut une connexion internet ; la dernière prévision reste en mémoire.</p>
+    <div class="row">
+      <div><label for="mVille">Zone</label><select id="mVille"></select></div>
+      <div><label for="mCult">Culture suivie</label><select id="mCult"></select></div>
+    </div>
+    <button onclick="chargerMeteo()">🔄 Charger la météo</button>
+    <div id="meteoRes"></div>
+  </section>
+
+  <section class="card">
+    <h2>🌡️ Mes relevés de température</h2>
+    <p class="small">Si tu as un thermomètre sur la ferme, note les minimas et maximas : l'application compte les jours de stress pour la culture suivie.</p>
+    <div class="row">
+      <div><label for="rMin">Min (°C)</label><input id="rMin" type="number" inputmode="decimal" placeholder="22"></div>
+      <div><label for="rMax">Max (°C)</label><input id="rMax" type="number" inputmode="decimal" placeholder="36"></div>
+    </div>
+    <label for="rDate">Date</label>
+    <input id="rDate" type="date">
+    <button onclick="addReleve()">➕ Enregistrer le relevé</button>
+    <div id="bilanReleves"></div>
+    <div id="listReleves"></div>
+  </section>
+
+  <section class="card">
+    <h2>💧 Contrôle de l'irrigation</h2>
+    <p class="small">Estimation du besoin en eau à partir de l'évapotranspiration (ETP) prévue, de la culture, de son stade et de la pluie. 1 mm d'eau = 1 litre par m².</p>
+    <label for="iParc">Parcelle</label>
+    <select id="iParc"></select>
+    <div class="row">
+      <div><label for="iCult">Culture</label><select id="iCult"></select></div>
+      <div><label for="iStade">Stade</label>
+        <select id="iStade"><option>Jeune plant</option><option>Croissance</option><option>Floraison</option><option>Fructification</option><option>Proche de la récolte</option></select>
+      </div>
+    </div>
+    <div class="row">
+      <div><label for="iSurf">Surface (m²)</label><input id="iSurf" type="number" min="0" inputmode="numeric" placeholder="1000"></div>
+      <div><label for="iDebit">Débit (L/heure, optionnel)</label><input id="iDebit" type="number" min="0" inputmode="numeric" placeholder="1000"></div>
+    </div>
+    <label for="iSys">Système d'arrosage</label>
+    <select id="iSys">
+      <option value="0.9">Goutte-à-goutte (≈ 90 % d'efficacité)</option>
+      <option value="0.75">Aspersion (≈ 75 %)</option>
+      <option value="0.6">Arrosoir / gravitaire (≈ 60 %)</option>
+    </select>
+    <label for="iTex">Texture du sol</label>
+    <select id="iTex">
+      <option value="">Je ne sais pas (voir « Sol et santé »)</option>
+      <option>Sableux</option><option>Limoneux</option><option>Argileux</option>
+    </select>
+    <label for="iEt0">ETP en mm/jour (seulement si la météo n'est pas chargée)</label>
+    <input id="iEt0" type="number" min="0" step="0.1" inputmode="decimal" placeholder="Ex. 5">
+    <button onclick="calculerIrrigation()">💧 Calculer le besoin en eau</button>
+    <div id="irrigRes"></div>
+
+    <h3>📒 Journal d'arrosage</h3>
+    <p class="small">Enregistre l'eau réellement utilisée sur la parcelle choisie ci-dessus.</p>
+    <div class="row">
+      <div><label for="aDate">Date</label><input id="aDate" type="date"></div>
+      <div><label for="aLitres">Eau utilisée (litres)</label><input id="aLitres" type="number" min="0" inputmode="numeric" placeholder="500"></div>
+    </div>
+    <button class="light" onclick="addArrosage()">➕ Enregistrer l'arrosage</button>
+    <div id="bilanArros"></div>
+    <div id="listArros"></div>
+  </section>
+</div>
+
+<!-- SOL ET SANTE -->
+<div class="tab" id="tab-sante">
+  <section class="card">
+    <h2>🧪 Texture du sol</h2>
+    <p class="small">La texture (sable, limon, argile) décide de la fréquence d'arrosage, des apports de compost et du choix des cultures.</p>
+    <label for="xParc">Parcelle</label>
+    <select id="xParc"></select>
+    <label for="xMeth">Méthode</label>
+    <select id="xMeth">
+      <option value="main">Test à la main (simple, sans matériel)</option>
+      <option value="bocal">Test du bocal (pourcentages)</option>
+    </select>
+
+    <div id="xMain">
+      <p class="small">Prends une poignée de terre sans cailloux, humidifie-la jusqu'à obtenir une pâte malléable, malaxe-la, puis essaie de former une boule, puis un boudin de la taille d'un crayon.</p>
+      <label for="xForme">Qu'obtiens-tu ?</label>
+      <select id="xForme">
+        <option value="sable">Pas de boule : la terre s'effrite, toucher rugueux</option>
+        <option value="sablo">Une boule, mais impossible de faire un boudin</option>
+        <option value="limon">Un boudin court et fragile, toucher doux comme de la farine</option>
+        <option value="limarg">Un boudin qui se fissure quand on le plie en anneau</option>
+        <option value="argile">Un long ruban lisse et collant, l'anneau ne se fissure pas</option>
+      </select>
+    </div>
+
+    <div id="xBocal" style="display:none">
+      <p class="small">Remplis un bocal à moitié de terre, ajoute de l'eau, secoue, laisse reposer 24 heures. Le sable se dépose en premier (1 minute), puis le limon (quelques heures), puis l'argile. Mesure chaque couche et indique les pourcentages (le total doit faire environ 100).</p>
+      <div class="row">
+        <div><label for="xSa">Sable %</label><input id="xSa" type="number" min="0" max="100" inputmode="decimal"></div>
+        <div><label for="xSi">Limon %</label><input id="xSi" type="number" min="0" max="100" inputmode="decimal"></div>
+        <div><label for="xCl">Argile %</label><input id="xCl" type="number" min="0" max="100" inputmode="decimal"></div>
+      </div>
+    </div>
+    <button onclick="analyserSol()">🔬 Analyser le sol</button>
+    <div id="solRes"></div>
+  </section>
+
+  <section class="card">
+    <h2>🦠 Maladies et ravageurs par culture</h2>
+    <p class="small">Repères généraux pour reconnaître les problèmes fréquents. Ils ne remplacent pas le diagnostic avec photo ni l'avis d'un technicien.</p>
+    <label for="gCult">Culture</label>
+    <select id="gCult"></select>
+    <div id="guideRes"></div>
+    <button class="light" onclick="goTab('diag')">🔎 Faire un diagnostic avec photo</button>
+  </section>
+
+  <section class="card">
+    <h2>📋 Suivi des problèmes sanitaires</h2>
+    <p class="small">Note chaque problème observé. Un rappel « recontrôler » est ajouté aux tâches pour dans 7 jours.</p>
+    <label for="hParc">Parcelle</label>
+    <select id="hParc"></select>
+    <label for="hProb">Problème observé</label>
+    <input id="hProb" placeholder="Ex. feuilles enroulées, taches brunes, flétrissement...">
+    <div class="row">
+      <div><label for="hGrav">Gravité</label>
+        <select id="hGrav"><option>Faible</option><option>Moyenne</option><option>Forte</option></select>
+      </div>
+    </div>
+    <label for="hAct">Action menée</label>
+    <input id="hAct" placeholder="Ex. feuilles retirées, arrosage corrigé...">
+    <button onclick="addSante()">➕ Enregistrer</button>
+    <div id="listSante"></div>
+  </section>
+</div>
+
+<!-- SCANNER -->
+<div class="tab" id="tab-scan">
+  <section class="card">
+    <h2>🍃 Scanner une feuille</h2>
+    <p class="small">Prends une photo nette d'une feuille, de près, en lumière du jour, sur un fond neutre (main, sol, tissu). L'application mesure les couleurs <b>sur ton téléphone</b> : la photo n'est envoyée nulle part.</p>
+    <label for="sfCult">Culture</label>
+    <select id="sfCult"></select>
+    <input id="sfPhoto" type="file" accept="image/*" capture="environment" style="margin-top:10px">
+    <canvas id="sfCanvas" style="display:none"></canvas>
+    <img id="sfPrev" alt="Feuille scannée" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-top:12px;display:none;background:#eee">
+    <div id="sfRes"></div>
+  </section>
+
+  <section class="card">
+    <h2>🏷️ Scanner un code QR ou code-barres</h2>
+    <p class="small">Scanne un produit (engrais, aliment, semences) pour retrouver son stock, ou le créer s'il est nouveau. Fonctionne surtout sur Chrome Android.</p>
+    <video id="qrVideo" playsinline muted style="width:100%;border-radius:12px;margin-top:10px;display:none;background:#000"></video>
+    <button id="qrBtn" onclick="demarrerScan()">📷 Ouvrir la caméra</button>
+    <button class="secondary" id="qrStop" onclick="arreterScan()" style="display:none">⏹️ Arrêter</button>
+    <label for="qrManuel">Ou saisis le code à la main</label>
+    <input id="qrManuel" placeholder="Code du produit">
+    <button class="light" onclick="traiterCode(document.getElementById('qrManuel').value)">🔎 Chercher ce code</button>
+    <div id="qrRes"></div>
+  </section>
+
+  <section class="card">
+    <h2>🗂️ Historique des scans de feuilles</h2>
+    <div id="listScans"></div>
+  </section>
+</div>
+
+<!-- ELEVAGE -->
+<div class="tab" id="tab-elevage">
+  <section class="card">
+    <h2>🐔 Mes lots d'animaux</h2>
+    <p class="small">Un lot = un groupe d'animaux arrivés ou nés en même temps (ex. 50 dindonneaux).</p>
+    <label for="lEsp">Espèce</label>
+    <select id="lEsp"></select>
+    <label for="lNom">Nom du lot</label>
+    <input id="lNom" placeholder="Ex. Dindes octobre">
+    <div class="row">
+      <div><label for="lEff">Effectif de départ</label><input id="lEff" type="number" min="1" inputmode="numeric" placeholder="50"></div>
+      <div><label for="lDate">Arrivée / naissance</label><input id="lDate" type="date"></div>
+    </div>
+    <button onclick="addLot()">➕ Ajouter le lot</button>
+    <div id="listLots"></div>
+  </section>
+
+  <section class="card">
+    <h2>💉 Santé et soins</h2>
+    <p class="small">Note chaque vaccin, déparasitage, traitement ou visite pour garder l'historique.</p>
+    <label for="sLot">Lot concerné</label>
+    <select id="sLot"></select>
+    <div class="row">
+      <div><label for="sType">Type</label>
+        <select id="sType"><option>Vaccin</option><option>Déparasitage</option><option>Traitement</option><option>Visite vétérinaire</option><option>Autre</option></select>
+      </div>
+      <div><label for="sDate">Date</label><input id="sDate" type="date"></div>
+    </div>
+    <label for="sNote">Détail (produit, dose, remarque)</label>
+    <input id="sNote" placeholder="Ex. Newcastle, 1re dose">
+    <button onclick="addSoin()">➕ Enregistrer le soin</button>
+    <div id="listSoins"></div>
+  </section>
+</div>
+
+<!-- CONSEILS -->
+<div class="tab" id="tab-conseils">
+  <section class="card">
+    <h2>📘 Fiche conseil par culture</h2>
+    <p class="small">Repères généraux et indicatifs. Ils varient selon la variété, la saison et la zone (Niayes, Centre, Vallée...). Demande aussi conseil à un technicien agricole.</p>
+    <label for="cCult">Culture</label>
+    <select id="cCult"></select>
+    <label for="cDate">Date de semis prévue (optionnel)</label>
+    <input id="cDate" type="date">
+    <div id="fiche-culture"></div>
+  </section>
+  <section class="card">
+    <h2>🧭 Bonnes pratiques générales</h2>
+    <ul class="small" style="line-height:1.6;padding-left:18px;color:#333">
+      <li>Pratiquer la rotation : ne pas replanter la même famille au même endroit deux cycles de suite.</li>
+      <li>Arroser tôt le matin ou en fin d'après-midi, au pied des plants plutôt que sur les feuilles.</li>
+      <li>Enlever et éloigner les plants fortement malades, ne pas les laisser sur la parcelle.</li>
+      <li>Observer la parcelle au moins 2 fois par semaine, dessous des feuilles compris.</li>
+      <li>Noter dates, dépenses et résultats : c'est la base pour progresser et pour négocier un financement.</li>
+      <li>Pour tout produit phytosanitaire : lire l'étiquette, porter des protections, respecter les délais avant récolte.</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>🐔 Fiche conseil élevage</h2>
+    <p class="small">Repères généraux et indicatifs. Pour les vaccins et traitements, demande toujours conseil à un vétérinaire ou au service régional de l'élevage.</p>
+    <label for="eSel">Espèce</label>
+    <select id="eSel"></select>
+    <div id="fiche-elev"></div>
+  </section>
+</div>
+
+<!-- VENDRE -->
+<div class="tab" id="tab-vendre">
+  <section class="card">
+    <h2>💰 Créer une annonce de vente</h2>
+    <label for="vProd">Produit</label>
+    <input id="vProd" placeholder="Ex. Tomates fraîches, dindes, oignons...">
+    <div class="row">
+      <div><label for="vQte">Quantité</label><input id="vQte" type="number" min="0" inputmode="decimal" placeholder="50"></div>
+      <div><label for="vUnite">Unité</label>
+        <select id="vUnite"><option>kg</option><option>sacs</option><option>caisses</option><option>pièces</option><option>bottes</option><option>litres</option></select>
+      </div>
+    </div>
+    <label for="vPrix">Prix par unité (FCFA)</label>
+    <input id="vPrix" type="number" min="0" inputmode="numeric" placeholder="400">
+    <label for="vInfo">Précision (optionnel)</label>
+    <input id="vInfo" placeholder="Ex. livraison possible, produit bio, récolte du jour">
+    <p class="small">Le lieu et le numéro viennent de l'onglet « Ma ferme ».</p>
+    <button onclick="addOffre()">➕ Enregistrer l'annonce</button>
+  </section>
+
+  <section class="card">
+    <h2>🛒 Mes annonces</h2>
+    <div id="listOffres"></div>
+    <div id="msgPreview"></div>
+  </section>
+</div>
+
+</main>
+
+<script>
+/* ---------- Données de référence (indicatives) ---------- */
+const CULT = {
+  "Piment":   {cycle:[90,120], esp:"≈ 50 × 60 cm", eau:"Régulier, sans excès. Le manque d'eau fait chuter fleurs et fruits.", rav:["Acariens (feuilles enroulées)","Thrips","Pucerons","Virus (feuilles déformées)"]},
+  "Gombo":    {cycle:[50,65],  esp:"≈ 40–50 × 60–70 cm", eau:"Régulier, surtout à la floraison. Récolter les fruits jeunes, souvent.", rav:["Jassides / cicadelles","Pucerons","Mouches blanches","Virus de l'enroulement"]},
+  "Tomate":   {cycle:[90,120], esp:"≈ 50 × 80 cm", eau:"Régulier et au pied. Les écarts d'arrosage favorisent fissures et pourriture apicale.", rav:["Mineuse de la tomate (Tuta absoluta)","Flétrissement bactérien","Mildiou","Mouches blanches"]},
+  "Carotte":  {cycle:[90,120], esp:"Lignes à 20–25 cm, éclaircir à ≈ 5 cm", eau:"Sol toujours légèrement humide à la levée. Sol meuble, sans cailloux.", rav:["Nématodes (racines déformées)","Alternariose","Pourriture du collet"]},
+  "Oignon":   {cycle:[120,150],esp:"≈ 10 × 15–20 cm (repiquage)", eau:"Régulier puis réduire 2 à 3 semaines avant la récolte pour mieux conserver.", rav:["Thrips","Mildiou","Pourritures de bulbe"]},
+  "Poivron":  {cycle:[90,120], esp:"≈ 50 × 60 cm", eau:"Régulier, sans eau stagnante. Sensible aux coups de chaleur à la floraison.", rav:["Pucerons","Mouches blanches","Acariens","Pourriture du collet"]},
+  "Concombre":{cycle:[45,60],  esp:"≈ 50 × 100 cm", eau:"Abondant et régulier, au pied.", rav:["Oïdium (poudre blanche)","Mildiou","Mouches blanches","Pucerons"]},
+  "Chou":     {cycle:[90,120], esp:"≈ 50 × 60 cm", eau:"Régulier. Sol riche en matière organique.", rav:["Teigne des crucifères (chenilles)","Pucerons","Pourriture noire"]},
+  "Autre":    {cycle:null, esp:"—", eau:"Adapter à la culture.", rav:[]}
+};
+const LISTE = Object.keys(CULT);
+
+/* Élevage : repères généraux et indicatifs, à confirmer avec un vétérinaire */
+const SANTE_VOL = "Vaccination contre la maladie de Newcastle (et autres selon l'espèce) et déparasitage : calendrier à confirmer avec un vétérinaire ou le service de l'élevage.";
+const SANTE_RUM = "Vaccinations courantes dans la région (ex. contre la PPR, la pasteurellose, le charbon selon l'espèce) et déparasitage interne/externe : calendrier à confirmer avec un vétérinaire ou le service de l'élevage.";
+const ELEV = {
+  "Dindes":{cycle:[120,180],lab:"Durée avant vente",
+    logement:"Poulailler sec, ventilé, à l'abri de la pluie et des prédateurs. Ne pas surcharger le local.",
+    aliment:"Aliment démarrage riche en protéines au début, puis croissance et finition. Eau propre à volonté, abreuvoirs lavés chaque jour.",
+    sante:SANTE_VOL,
+    point:"Les dindonneaux sont fragiles les premières semaines : chaleur, litière sèche, eau propre."},
+  "Poulets de chair":{cycle:[35,56],lab:"Durée avant vente",
+    logement:"Local propre, sec et bien aéré, litière renouvelée dès qu'elle est humide.",
+    aliment:"Aliment démarrage puis croissance/finition, sans rupture. Eau propre en permanence.",
+    sante:SANTE_VOL,
+    point:"Compter les morts chaque jour : une hausse brutale est un signal d'alerte à signaler vite."},
+  "Poules pondeuses":{cycle:[126,154],lab:"Début de ponte",
+    logement:"Poulailler aéré avec pondoirs propres et peu éclairés, perchoirs.",
+    aliment:"Aliment pondeuse riche en calcium dès l'entrée en ponte. Eau propre à volonté.",
+    sante:SANTE_VOL,
+    point:"Ramasser les œufs 1 à 2 fois par jour et les garder au frais."},
+  "Moutons":{cycle:[90,120],lab:"Embouche (engraissement)",
+    logement:"Abri ombragé et sec, enclos propre, bonne ventilation.",
+    aliment:"Fourrage et complément (son, tourteau...) selon les disponibilités. Sel et eau propre à volonté.",
+    sante:SANTE_RUM,
+    point:"Pour une fête à forte demande (ex. Tabaski), démarrer l'embouche environ 3 à 4 mois avant."},
+  "Chèvres":{cycle:[90,120],lab:"Embouche (engraissement)",
+    logement:"Abri sec, enclos solide et propre, à l'abri des vents froids.",
+    aliment:"Fourrage varié (feuillages, foin) et complément si besoin. Sel et eau propre à volonté.",
+    sante:SANTE_RUM,
+    point:"Séparer rapidement un animal qui tousse ou qui maigrit, et demander un avis."},
+  "Bovins":{cycle:[90,120],lab:"Embouche (engraissement)",
+    logement:"Parc ombragé, point d'eau accessible, sol non boueux.",
+    aliment:"Fourrage et complément (son, tourteau, mélasse...) selon les disponibilités. Sel et eau propre à volonté.",
+    sante:SANTE_RUM,
+    point:"Peser ou estimer régulièrement les animaux pour vérifier que l'embouche est rentable."},
+  "Autre":{cycle:null,lab:"",logement:"Adapter à l'espèce.",aliment:"Adapter à l'espèce.",sante:"Demander conseil à un vétérinaire.",point:""}
+};
+const ESPECES = Object.keys(ELEV);
+
+/* ---------- Stockage local ---------- */
+function load(k,def){try{const v=localStorage.getItem("myagro_"+k);return v?JSON.parse(v):def}catch(e){return def}}
+function save(k,v){try{localStorage.setItem("myagro_"+k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fcfa(n){return Number(n||0).toLocaleString("fr-FR")+" FCFA"}
+function fdate(d){return d.toLocaleDateString("fr-FR")}
+function addDays(iso,n){const d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);return d}
+
+let profil=load("profil",{nom:"",lieu:"",tel:""});
+let parcelles=load("parcelles",[]);
+let mouvs=load("mouvs",[]);
+let taches=load("taches",[]);
+let offres=load("offres",[]);
+let lots=load("lots",[]);
+let soins=load("soins",[]);
+let stock=load("stock",[]);
+let meteo=load("meteo",null);
+let villeSel=load("ville","Thiès");
+let releves=load("releves",[]);
+let arros=load("arros",[]);
+let sante=load("sante",[]);
+
+/* ---------- Navigation ---------- */
+function goTab(t){
+  document.querySelectorAll(".tab").forEach(e=>e.classList.toggle("active",e.id==="tab-"+t));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(t==="home")renderResume();
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>goTab(b.dataset.tab)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>goTab(b.dataset.go)));
+
+/* ---------- Listes de cultures ---------- */
+["culture","pCult","cCult"].forEach(id=>{
+  const sel=document.getElementById(id);
+  sel.innerHTML=LISTE.map(c=>`<option>${c}</option>`).join("");
+});
+["lEsp","eSel"].forEach(id=>{
+  document.getElementById(id).innerHTML=ESPECES.map(c=>`<option>${c}</option>`).join("");
+});
+
+/* ---------- Diagnostic (inchangé sur le fond) ---------- */
+let photoData="";
+document.getElementById("photo").addEventListener("change",function(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    photoData=ev.target.result;
+    const img=document.getElementById("preview");
+    img.src=photoData;img.style.display="block";
+  };
+  reader.readAsDataURL(file);
+});
+
+function preparerAnalyse(){
+  const culture=document.getElementById("culture").value;
+  const stade=document.getElementById("stade").value;
+  const symptomes=document.getElementById("symptomes").value||"Non précisés";
+  const eau=document.getElementById("eau").value;
+  const insectes=document.getElementById("insectes").value;
+  const sol=document.getElementById("sol").value||"Non précisé";
+
+  const prompt=`Tu es un assistant expert en diagnostic phytosanitaire et en production maraîchère au Sénégal.
+
+Analyse la photo de la plante que je joins, en tenant compte des informations suivantes :
+
+Culture : ${culture}
+Stade : ${stade}
+Symptômes décrits par l'agriculteur : ${symptomes}
+Arrosage : ${eau}
+Présence d'insectes : ${insectes}
+Sol / situation : ${sol}${contexteAgro(culture)}
+
+IMPORTANT :
+- Ne présente pas une hypothèse comme un diagnostic certain.
+- Si la photo ne permet pas de conclure, indique clairement les limites.
+- Distingue maladie, ravageur, carence, stress hydrique, problème racinaire et autres causes possibles.
+- Donne des mesures immédiates à faible risque.
+- Pour tout produit phytosanitaire, indique les précautions et recommande de respecter l'étiquette et la réglementation locale.
+
+Réponds avec cette structure :
+
+1. OBSERVATIONS VISIBLES
+2. CAUSES POSSIBLES (de la plus plausible à la moins plausible, sans classement définitif)
+3. INDICES QUI PERMETTRAIENT DE CONFIRMER
+4. MESURES IMMÉDIATES
+5. PRÉVENTION
+6. SURVEILLANCE PENDANT 7 JOURS
+7. FICHE TECHNIQUE COURTE : culture, symptômes, causes possibles, mesures, prévention.
+
+Réponds en français simple, adapté à un agriculteur sénégalais.`;
+
+  const p=document.getElementById("prompt");
+  p.textContent=prompt;p.style.display="block";
+  document.getElementById("promptCard").scrollIntoView({behavior:"smooth"});
+}
+
+async function copierTexte(txt,msg){
+  try{await navigator.clipboard.writeText(txt);alert(msg)}
+  catch(e){alert("Copie automatique impossible. Sélectionne le texte et copie-le.")}
+}
+function copierPrompt(){
+  copierTexte(document.getElementById("prompt").textContent,"Prompt copié. Ouvre l'IA, joins la photo et colle le prompt.");
+}
+
+/* ---------- Analyse IA automatique (via ton service Cloudflare) ---------- */
+function provIA(c){
+  if(c.prov)return c.prov;
+  if(c.url)return "service";
+  if(c.key)return "anthropic";
+  return "gemini";
+}
+function majProvIA(){
+  const p=document.getElementById("iaProv").value;
+  document.getElementById("provGemini").style.display=p==="gemini"?"block":"none";
+  document.getElementById("provAnthropic").style.display=p==="anthropic"?"block":"none";
+  document.getElementById("provService").style.display=p==="service"?"block":"none";
+}
+function loadIA(){
+  const c=load("ia",{});
+  document.getElementById("iaProv").value=provIA(c);
+  document.getElementById("iaUrl").value=c.url||"";
+  document.getElementById("iaCode").value=c.code||"";
+  document.getElementById("iaKey").value=c.key||"";
+  document.getElementById("iaGKey").value=c.gkey||"";
+  document.getElementById("iaGModel").value=c.gmodel||"gemini-3.5-flash-lite";
+  majProvIA();
+}
+function saveIA(){
+  const prov=document.getElementById("iaProv").value;
+  const url=document.getElementById("iaUrl").value.trim();
+  const key=document.getElementById("iaKey").value.trim();
+  const gkey=document.getElementById("iaGKey").value.trim();
+  const gmodel=document.getElementById("iaGModel").value.trim()||"gemini-3.5-flash-lite";
+  if(prov==="service"&&url&&!/^https:\/\//i.test(url)){alert("L'adresse doit commencer par https://");return;}
+  if(prov==="anthropic"&&key&&!/^sk-ant-/.test(key)){alert("Une clé API Anthropic commence par sk-ant-. Vérifie ce que tu as collé.");return;}
+  if(prov==="gemini"&&gkey&&!/^AIza/.test(gkey)){alert("Une clé Google Gemini commence par AIza. Vérifie ce que tu as collé.");return;}
+  if(!/^[A-Za-z0-9._-]+$/.test(gmodel)){alert("Le nom du modèle contient des caractères invalides.");return;}
+  save("ia",{prov,url,code:document.getElementById("iaCode").value.trim(),key,gkey,gmodel});
+  alert("Configuration enregistrée.");
+}
+function effacerIA(){
+  if(!confirm("Effacer les clés et la configuration IA de ce téléphone ?"))return;
+  save("ia",{});
+  loadIA();
+}
+/* Mode direct : consignes données à l'IA (mêmes règles que le service Cloudflare) */
+const SYSTEM_IA="Tu es un assistant de diagnostic agricole pour des agriculteurs au Sénégal. Tu analyses la photo d'une plante et les informations fournies. Tu ne donnes jamais une hypothèse comme une certitude : si la photo ne permet pas de conclure, tu le dis. Tu distingues maladie, ravageur, carence, stress hydrique ou thermique, problème de sol ou de racines. Tu proposes d'abord des mesures simples et à faible risque. Pour tout produit phytosanitaire, tu rappelles de lire l'étiquette, de se protéger et de respecter les délais avant récolte, et tu recommandes l'avis d'un technicien agricole avant tout traitement important. Tu réponds en français simple, sans mise en forme compliquée. Tu ne réponds qu'à des questions d'agriculture et d'élevage ; pour tout autre sujet, tu réponds que tu ne peux pas aider ici.";
+/* Réduit la photo (1024 px max, JPEG) : plus rapide et moins coûteux */
+function reduireImage(dataUrl,max){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onerror=()=>rej(new Error("image"));
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height));
+      const w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      cv.getContext("2d").drawImage(img,0,0,w,h);
+      res(cv.toDataURL("image/jpeg",0.82));
+    };
+    img.src=dataUrl;
+  });
+}
+async function analyserIA(){
+  const st=document.getElementById("iaStatut"),btn=document.getElementById("iaBtn");
+  const cfg=load("ia",{});
+  const prov=provIA(cfg);
+  const pret=prov==="service"?!!cfg.url:prov==="anthropic"?!!cfg.key:!!cfg.gkey;
+  if(!pret){st.innerHTML='<div class="warn">Configure d\'abord l\'IA (⚙️ ci-dessous) avec ta clé, ou utilise les étapes 3 et 4.</div>';return;}
+  if(!photoData){st.innerHTML='<div class="warn">Ajoute d\'abord une photo de la plante (étape 1).</div>';return;}
+  preparerAnalyse();
+  const prompt=document.getElementById("prompt").textContent;
+  btn.disabled=true;st.innerHTML='<p class="empty">Analyse en cours, cela peut prendre jusqu\'à une minute...</p>';
+  const ctrl=new AbortController();
+  const to=setTimeout(()=>ctrl.abort(),70000);
+  try{
+    const image=await reduireImage(photoData,1024);
+    let texte="";
+    if(prov==="gemini"){
+      /* Google Gemini (offre gratuite) */
+      const modele=cfg.gmodel||"gemini-3.5-flash-lite";
+      const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(modele)+":generateContent",{method:"POST",signal:ctrl.signal,
+        headers:{"x-goog-api-key":cfg.gkey,"Content-Type":"application/json"},
+        body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM_IA}]},
+          contents:[{role:"user",parts:[{inline_data:{mime_type:"image/jpeg",data:image.replace(/^data:image\/jpeg;base64,/,"")}},{text:prompt}]}],
+          generationConfig:{maxOutputTokens:3000}})});
+      let j=null;try{j=await r.json()}catch(e){}
+      const cand=j&&j.candidates&&j.candidates[0];
+      if(!r.ok||!cand){
+        const detail=(j&&j.error&&j.error.message)||"";
+        const msg=r.status===400&&/API key/i.test(detail)?"Clé Gemini refusée. Vérifie que tu l'as bien copiée en entier.":
+                  r.status===403?"Accès refusé par Google. Vérifie ta clé, ou l'offre gratuite n'est peut-être pas disponible dans ton pays.":
+                  r.status===404?"Modèle introuvable. Change le nom du modèle dans la configuration (un modèle « flash » listé sur aistudio.google.com).":
+                  r.status===429?"Limite gratuite atteinte pour le moment. Attends une minute (ou demain si tu as fait beaucoup d'analyses).":
+                  (j&&j.promptFeedback&&j.promptFeedback.blockReason)?"Google a refusé d'analyser cette image. Essaie une autre photo de la plante.":
+                  "L'analyse a échoué ("+r.status+"). Vérifie la clé et le nom du modèle.";
+        st.innerHTML='<div class="warn">'+esc(msg)+'</div>';
+        return;
+      }
+      texte=((cand.content&&cand.content.parts)||[]).map(p=>p.text||"").join("").trim();
+      if(!texte){st.innerHTML='<div class="warn">Réponse vide de l\'IA. Réessaie avec une autre photo.</div>';return;}
+    }else if(prov==="service"){
+      /* Ton propre service */
+      const r=await fetch(cfg.url,{method:"POST",signal:ctrl.signal,headers:{"Content-Type":"application/json","X-Access-Code":cfg.code||""},body:JSON.stringify({prompt,image})});
+      let j=null;try{j=await r.json()}catch(e){}
+      if(!r.ok||!j||!j.texte){
+        st.innerHTML='<div class="warn">'+esc((j&&j.erreur)||("Le service a répondu avec une erreur ("+r.status+")."))+'</div>';
+        return;
+      }
+      texte=j.texte;
+    }else{
+      /* Mode direct vers Anthropic (payant) */
+      const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",signal:ctrl.signal,
+        headers:{"x-api-key":cfg.key,"anthropic-version":"2023-06-01","content-type":"application/json","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model:"claude-sonnet-5-5",max_tokens:1500,system:SYSTEM_IA,
+          messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data:image.replace(/^data:image\/jpeg;base64,/,"")}},{type:"text",text:prompt}]}]})});
+      let j=null;try{j=await r.json()}catch(e){}
+      if(!r.ok||!j||!Array.isArray(j.content)){
+        const msg=r.status===401?"Clé API refusée. Vérifie que tu l'as bien copiée en entier.":
+                  r.status===429?"Trop de demandes pour le moment. Réessaie dans une minute.":
+                  "L'analyse a échoué ("+r.status+"). Vérifie la clé API et le crédit de ton compte Anthropic.";
+        st.innerHTML='<div class="warn">'+esc(msg)+'</div>';
+        return;
+      }
+      texte=j.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+      if(!texte){st.innerHTML='<div class="warn">Réponse vide de l\'IA. Réessaie.</div>';return;}
+    }
+    document.getElementById("reponseIA").value=texte;
+    st.innerHTML='<div class="good">✅ Analyse terminée. La fiche technique a été générée plus bas.</div>';
+    genererFiche();
+  }catch(e){
+    st.innerHTML='<div class="warn">'+(e&&e.name==="AbortError"?"Le service met trop de temps à répondre. Réessaie.":"Impossible de joindre l'IA. Vérifie ta connexion internet"+(prov==="service"?" et l'adresse du service.":"."))+'</div>';
+  }finally{
+    clearTimeout(to);btn.disabled=false;
+  }
+}
+
+function genererFiche(){
+  const culture=document.getElementById("culture").value;
+  const reponse=document.getElementById("reponseIA").value.trim();
+  if(!reponse){alert("Colle d'abord la réponse de l'IA.");return;}
+  const date=new Date().toLocaleDateString("fr-FR");
+  const img=photoData?`<img src="${photoData}" style="max-width:100%;max-height:260px;object-fit:contain;border-radius:10px;margin-bottom:12px">`:"";
+  const ferme=profil.nom?`Ferme : ${esc(profil.nom)}\n`:"";
+  const fiche=`<strong>MY AGRO — FICHE DE DIAGNOSTIC AGRICOLE</strong>
+${ferme}Date : ${date}
+Culture : ${esc(culture)}
+
+${img}
+
+${esc(reponse)}
+
+<strong>Note :</strong> Cette fiche est une aide au diagnostic. Une observation de terrain et, si nécessaire, l'avis d'un technicien agricole ou d'un spécialiste phytosanitaire sont recommandés avant toute intervention importante.`;
+  const f=document.getElementById("fiche");
+  f.innerHTML=fiche.replace(/\n/g,"<br>");
+  f.style.display="block";
+  f.scrollIntoView({behavior:"smooth"});
+}
+
+/* ---------- Ma ferme : profil ---------- */
+function loadProfil(){
+  document.getElementById("fNom").value=profil.nom||"";
+  document.getElementById("fLieu").value=profil.lieu||"";
+  document.getElementById("fTel").value=profil.tel||"";
+}
+function saveProfil(){
+  profil={nom:fNom.value.trim(),lieu:fLieu.value.trim(),tel:fTel.value.trim()};
+  save("profil",profil);
+  alert("Informations enregistrées.");
+}
+
+/* ---------- Ma ferme : parcelles ---------- */
+function addParcelle(){
+  const nom=pNom.value.trim()||("Parcelle "+(parcelles.length+1));
+  parcelles.push({id:Date.now(),nom,culture:pCult.value,surface:Number(pSurf.value)||0,date:pDate.value});
+  save("parcelles",parcelles);
+  pNom.value="";pSurf.value="";pDate.value="";
+  renderParcelles();
+}
+function renderParcelles(){
+  refreshParcSelects();
+  const el=document.getElementById("listParcelles");
+  if(!parcelles.length){el.innerHTML='<p class="empty">Aucune parcelle pour l\'instant.</p>';return;}
+  el.innerHTML=parcelles.map(p=>{
+    let info="";
+    const c=CULT[p.culture];
+    if(p.date&&c&&c.cycle){
+      info=`<br><span class="small">Semis : ${fdate(new Date(p.date+"T00:00:00"))} · Récolte estimée : ${fdate(addDays(p.date,c.cycle[0]))} → ${fdate(addDays(p.date,c.cycle[1]))} (indicatif)</span>`;
+    }else if(p.date){info=`<br><span class="small">Semis : ${fdate(new Date(p.date+"T00:00:00"))}</span>`}
+    return `<div class="item"><div class="top"><div><b>${esc(p.nom)}</b> — ${esc(p.culture)}<br><span class="small">${p.surface?p.surface.toLocaleString("fr-FR")+" m²":"Surface non précisée"}${p.texture?" · sol "+esc(p.texture.nom):""}</span>${info}</div><button class="del" data-del="parcelles" data-id="${p.id}">Suppr.</button></div></div>`;
+  }).join("");
+}
+
+/* ---------- Ma ferme : dépenses / recettes ---------- */
+function addMouv(){
+  const m=Number(mMont.value);
+  if(!m||m<=0){alert("Entre un montant.");return;}
+  mouvs.unshift({id:Date.now(),type:mType.value,montant:m,lib:mLib.value.trim()||(mType.value==="dep"?"Dépense":"Recette"),date:new Date().toISOString().slice(0,10)});
+  save("mouvs",mouvs);
+  mMont.value="";mLib.value="";
+  renderMouvs();
+}
+function totaux(){
+  const dep=mouvs.filter(x=>x.type==="dep").reduce((s,x)=>s+x.montant,0);
+  const rec=mouvs.filter(x=>x.type==="rec").reduce((s,x)=>s+x.montant,0);
+  return {dep,rec,bilan:rec-dep};
+}
+function renderMouvs(){
+  const t=totaux();
+  document.getElementById("totaux").innerHTML=
+    `<div>Dépenses<strong class="neg">${fcfa(t.dep)}</strong></div><div>Recettes<strong class="pos">${fcfa(t.rec)}</strong></div><div>Bilan<strong class="${t.bilan<0?"neg":"pos"}">${fcfa(t.bilan)}</strong></div>`;
+  const el=document.getElementById("listMouv");
+  if(!mouvs.length){el.innerHTML='<p class="empty">Aucune opération enregistrée.</p>';return;}
+  el.innerHTML=mouvs.slice(0,30).map(x=>
+    `<div class="item"><div class="top"><div><b>${esc(x.lib)}</b><br><span class="small">${fdate(new Date(x.date+"T00:00:00"))}</span></div><div style="text-align:right"><b class="${x.type==="dep"?"neg":"pos"}">${x.type==="dep"?"−":"+"} ${fcfa(x.montant)}</b><br><button class="del" style="margin-top:6px" data-del="mouvs" data-id="${x.id}">Suppr.</button></div></div></div>`
+  ).join("")+(mouvs.length>30?'<p class="small">Les 30 dernières opérations sont affichées (les totaux comptent tout).</p>':"");
+}
+
+/* ---------- Ma ferme : tâches ---------- */
+function addTache(){
+  const txt=tTxt.value.trim();
+  if(!txt){alert("Écris la tâche à faire.");return;}
+  taches.push({id:Date.now(),txt,date:tDate.value,fait:false});
+  save("taches",taches);
+  tTxt.value="";tDate.value="";
+  renderTaches();
+}
+function renderTaches(){
+  const el=document.getElementById("listTaches");
+  if(!taches.length){el.innerHTML='<p class="empty">Aucune tâche.</p>';return;}
+  const sorted=[...taches].sort((a,b)=>(a.fait-b.fait)||((a.date||"9999")>(b.date||"9999")?1:-1));
+  el.innerHTML=sorted.map(t=>
+    `<div class="item ${t.fait?"done":""}"><div class="top"><label style="margin:0;font-weight:normal;display:flex;gap:10px;align-items:flex-start;flex:1"><input type="checkbox" style="width:auto;margin-top:3px" data-check="${t.id}" ${t.fait?"checked":""}><span class="t">${esc(t.txt)}${t.date?`<br><span class="small">${fdate(new Date(t.date+"T00:00:00"))}</span>`:""}</span></label><button class="del" data-del="taches" data-id="${t.id}">Suppr.</button></div></div>`
+  ).join("");
+}
+
+/* ---------- Conseils ---------- */
+function renderConseil(){
+  const nom=cCult.value,c=CULT[nom],d=cDate.value;
+  let html=`<h3>${esc(nom)}</h3>`;
+  if(c.cycle){
+    html+=`<p><b>Durée du cycle (du semis à la récolte) :</b> environ ${c.cycle[0]} à ${c.cycle[1]} jours</p>`;
+    if(d)html+=`<p class="pos"><b>Récolte estimée :</b> du ${fdate(addDays(d,c.cycle[0]))} au ${fdate(addDays(d,c.cycle[1]))}</p>`;
+  }
+  html+=`<p><b>Espacement :</b> ${esc(c.esp)}</p><p><b>Eau :</b> ${esc(c.eau)}</p>`;
+  if(c.rav.length)html+=`<p><b>À surveiller :</b><br>${c.rav.map(r=>`<span class="pill">${esc(r)}</span>`).join("")}</p>`;
+  html+=`<button class="light" onclick="goDiagCulture('${nom}')">🔎 Un problème sur cette culture ? Faire un diagnostic</button>`;
+  document.getElementById("fiche-culture").innerHTML=html;
+}
+function goDiagCulture(n){document.getElementById("culture").value=n;goTab("diag")}
+cCult.addEventListener("change",renderConseil);
+cDate.addEventListener("change",renderConseil);
+
+/* ---------- Élevage : fiches conseil ---------- */
+function renderFicheElev(){
+  const nom=document.getElementById("eSel").value,e=ELEV[nom];
+  let html=`<h3>${esc(nom)}</h3>`;
+  if(e.cycle)html+=`<p><b>${esc(e.lab)} :</b> environ ${e.cycle[0]} à ${e.cycle[1]} jours</p>`;
+  html+=`<p><b>Logement :</b> ${esc(e.logement)}</p><p><b>Alimentation et eau :</b> ${esc(e.aliment)}</p><p><b>Santé :</b> ${esc(e.sante)}</p>`;
+  if(e.point)html+=`<p><b>Point d'attention :</b> ${esc(e.point)}</p>`;
+  document.getElementById("fiche-elev").innerHTML=html;
+}
+document.getElementById("eSel").addEventListener("change",renderFicheElev);
+
+/* ---------- Élevage : lots ---------- */
+function effectifActuel(l){return Math.max(0,(l.effectif||0)-(l.morts||0)-(l.vendus||0))}
+function addLot(){
+  const eff=parseInt(document.getElementById("lEff").value,10);
+  if(!eff||eff<=0){alert("Indique l'effectif de départ.");return;}
+  const esp=document.getElementById("lEsp").value;
+  const nom=document.getElementById("lNom").value.trim()||(esp+" "+(lots.length+1));
+  lots.push({id:Date.now(),espece:esp,nom,effectif:eff,date:document.getElementById("lDate").value,morts:0,vendus:0});
+  save("lots",lots);
+  document.getElementById("lNom").value="";document.getElementById("lEff").value="";document.getElementById("lDate").value="";
+  renderLots();
+}
+function renderLots(){
+  const el=document.getElementById("listLots");
+  const sel=document.getElementById("sLot");
+  const cur=sel.value;
+  sel.innerHTML='<option value="">Général (toute la ferme)</option>'+lots.map(l=>`<option value="${l.id}">${esc(l.nom)}</option>`).join("");
+  if(cur&&lots.some(l=>String(l.id)===cur))sel.value=cur;
+  if(!lots.length){el.innerHTML='<p class="empty">Aucun lot pour l\'instant.</p>';return;}
+  el.innerHTML=lots.map(l=>{
+    const e=ELEV[l.espece]||ELEV["Autre"];
+    const reste=effectifActuel(l);
+    const pct=l.effectif>0?Math.round((l.morts||0)/l.effectif*100):0;
+    let info="";
+    if(l.date){
+      const age=Math.max(0,Math.floor((Date.now()-new Date(l.date+"T00:00:00"))/86400000));
+      info+=`<br><span class="small">Âge : ${age} jour${age>1?"s":""}</span>`;
+      if(e.cycle)info+=`<br><span class="small">${esc(e.lab)} : ${fdate(addDays(l.date,e.cycle[0]))} → ${fdate(addDays(l.date,e.cycle[1]))} (indicatif)</span>`;
+    }
+    return `<div class="item"><div class="top"><div><b>${esc(l.nom)}</b> — ${esc(l.espece)}<br><span class="small">Départ : ${l.effectif} · Pertes : ${l.morts||0} (${pct} %) · Vendus : ${l.vendus||0}</span>${info}</div><div style="text-align:right"><b style="font-size:20px">${reste}</b><br><span class="small">restants</span></div></div>
+      <div class="row"><button class="light" data-lot="perte" data-id="${l.id}">☠️ Perte</button><button class="light" data-lot="vente" data-id="${l.id}">💰 Vente</button><button class="del" style="flex:0 0 auto" data-del2="lots" data-id="${l.id}">Suppr.</button></div></div>`;
+  }).join("");
+}
+
+/* ---------- Élevage : soins ---------- */
+function addSoin(){
+  const note=document.getElementById("sNote").value.trim();
+  const date=document.getElementById("sDate").value||new Date().toISOString().slice(0,10);
+  soins.unshift({id:Date.now(),lotId:document.getElementById("sLot").value,type:document.getElementById("sType").value,date,note});
+  save("soins",soins);
+  document.getElementById("sNote").value="";
+  renderSoins();
+}
+function renderSoins(){
+  const el=document.getElementById("listSoins");
+  if(!soins.length){el.innerHTML='<p class="empty">Aucun soin enregistré.</p>';return;}
+  const sorted=[...soins].sort((a,b)=>a.date<b.date?1:-1).slice(0,30);
+  el.innerHTML=sorted.map(s=>{
+    const lot=lots.find(l=>String(l.id)===String(s.lotId));
+    return `<div class="item"><div class="top"><div><b>${esc(s.type)}</b> — ${lot?esc(lot.nom):"Général"}<br><span class="small">${fdate(new Date(s.date+"T00:00:00"))}${s.note?" · "+esc(s.note):""}</span></div><button class="del" data-del2="soins" data-id="${s.id}">Suppr.</button></div></div>`;
+  }).join("");
+}
+
+/* ---------- Stock et intrants ---------- */
+function addStock(){
+  const nom=document.getElementById("kNom").value.trim();
+  if(!nom){alert("Indique le nom de l'article.");return;}
+  stock.push({id:Date.now(),nom,qte:Number(document.getElementById("kQte").value)||0,unite:document.getElementById("kUnite").value,seuil:Number(document.getElementById("kSeuil").value)||0,code:document.getElementById("kCode").value.trim()});
+  document.getElementById("kCode").value="";
+  save("stock",stock);
+  document.getElementById("kNom").value="";document.getElementById("kQte").value="";document.getElementById("kSeuil").value="";
+  renderStock();
+}
+function stockBas(){return stock.filter(x=>x.seuil>0&&x.qte<=x.seuil)}
+function renderStock(){
+  const el=document.getElementById("listStock");
+  if(!stock.length){el.innerHTML='<p class="empty">Aucun article en stock.</p>';return;}
+  el.innerHTML=stock.map(x=>{
+    const bas=x.seuil>0&&x.qte<=x.seuil;
+    return `<div class="item"><div class="top"><div><b>${esc(x.nom)}</b> ${bas?'<span class="pill" style="background:#fdecea;color:#b71c1c">Stock bas</span>':""}<br><span class="small">${x.qte.toLocaleString("fr-FR")} ${esc(x.unite)}${x.seuil>0?" · alerte à "+x.seuil:""}${x.code?" · code "+esc(x.code):""}</span></div><button class="del" data-del2="stock" data-id="${x.id}">Suppr.</button></div>
+      <div class="row"><button class="light" data-stock="in" data-id="${x.id}">➕ Entrée</button><button class="light" data-stock="out" data-id="${x.id}">➖ Sortie</button></div></div>`;
+  }).join("");
+}
+
+/* Actions sur lots, stock et suppressions de ces listes */
+document.addEventListener("click",e=>{
+  const d=e.target.closest("[data-del2]");
+  if(d){
+    if(!confirm("Supprimer cet élément ?"))return;
+    const id=Number(d.dataset.id),k=d.dataset.del2;
+    if(k==="lots"){lots=lots.filter(x=>x.id!==id);save("lots",lots);renderLots();renderSoins()}
+    if(k==="soins"){soins=soins.filter(x=>x.id!==id);save("soins",soins);renderSoins()}
+    if(k==="stock"){stock=stock.filter(x=>x.id!==id);save("stock",stock);renderStock()}
+    if(k==="releves"){releves=releves.filter(x=>x.id!==id);save("releves",releves);renderReleves()}
+    if(k==="arros"){arros=arros.filter(x=>x.id!==id);save("arros",arros);renderArros()}
+    if(k==="sante"){sante=sante.filter(x=>x.id!==id);save("sante",sante);renderSante()}
+    if(k==="scans"){scans=scans.filter(x=>x.id!==id);try{localStorage.setItem("myagro_scans",JSON.stringify(scans))}catch(e){}renderScans()}
+    return;
+  }
+  const l=e.target.closest("[data-lot]");
+  if(l){
+    const lot=lots.find(x=>x.id===Number(l.dataset.id));
+    if(!lot)return;
+    const perte=l.dataset.lot==="perte";
+    const dispo=effectifActuel(lot);
+    const n=parseInt(prompt(perte?"Combien d'animaux sont morts ?":"Combien d'animaux vendus ?"),10);
+    if(!n||n<=0)return;
+    if(n>dispo){alert("Il ne reste que "+dispo+" animaux dans ce lot.");return;}
+    if(perte){lot.morts=(lot.morts||0)+n}
+    else{
+      lot.vendus=(lot.vendus||0)+n;
+      const m=Number((prompt("Montant total reçu en FCFA (laisse vide si inconnu)")||"").replace(/\s/g,""));
+      if(m>0){
+        mouvs.unshift({id:Date.now(),type:"rec",montant:m,lib:"Vente "+n+" "+lot.espece.toLowerCase()+" ("+lot.nom+")",date:new Date().toISOString().slice(0,10)});
+        save("mouvs",mouvs);renderMouvs();
+      }
+    }
+    save("lots",lots);renderLots();renderResume();
+    return;
+  }
+  const s=e.target.closest("[data-stock]");
+  if(s){
+    const it=stock.find(x=>x.id===Number(s.dataset.id));
+    if(!it)return;
+    const entree=s.dataset.stock==="in";
+    const n=Number((prompt(entree?"Quantité reçue ("+it.unite+") :":"Quantité utilisée ("+it.unite+") :")||"").replace(",","."));
+    if(!n||n<=0)return;
+    if(!entree&&n>it.qte){alert("Il n'y a que "+it.qte+" "+it.unite+" en stock.");return;}
+    it.qte=Math.round((it.qte+(entree?n:-n))*100)/100;
+    save("stock",stock);renderStock();renderResume();
+  }
+});
+
+/* ====== Climat, eau, sol et santé : données de référence (indicatives) ====== */
+const VILLES={"Thiès":[14.79,-16.93],"Diourbel":[14.66,-16.23],"Kaolack":[14.15,-16.07],"Fatick":[14.34,-16.41],"Mbour":[14.42,-16.96],"Dakar":[14.69,-17.44],"Louga":[15.62,-16.22],"Saint-Louis":[16.03,-16.50],"Touba":[14.85,-15.88],"Tambacounda":[13.77,-13.67],"Kolda":[12.88,-14.95],"Ziguinchor":[12.58,-16.27]};
+
+/* opt = plage idéale (°C), chaud = au-dessus : stress thermique, froid = en dessous : stress au froid */
+const TEMP={
+  "Piment":{opt:[20,30],chaud:35,froid:12},
+  "Gombo":{opt:[25,35],chaud:40,froid:15},
+  "Tomate":{opt:[18,28],chaud:35,froid:10},
+  "Carotte":{opt:[15,22],chaud:30,froid:5},
+  "Oignon":{opt:[15,28],chaud:35,froid:5},
+  "Poivron":{opt:[20,28],chaud:33,froid:12},
+  "Concombre":{opt:[20,30],chaud:35,froid:12},
+  "Chou":{opt:[15,22],chaud:30,froid:5}
+};
+
+/* Kc : [début, milieu de cycle, fin] (valeurs FAO arrondies) */
+const KC={"Piment":[0.6,1.05,0.9],"Gombo":[0.5,1.0,0.85],"Tomate":[0.6,1.15,0.8],"Carotte":[0.7,1.05,0.95],"Oignon":[0.7,1.05,0.75],"Poivron":[0.6,1.05,0.9],"Concombre":[0.6,1.0,0.75],"Chou":[0.7,1.05,0.95],"Autre":[0.7,1.0,0.8]};
+
+const COND_TXT={
+  "humide":"favorisé par l'humidité et la pluie",
+  "chaud-sec":"favorisé par la chaleur sèche",
+  "chaud":"favorisé par la chaleur",
+  "chaud-humide":"favorisé par la chaleur et l'humidité",
+  "arrosage":"lié aux écarts d'arrosage",
+  "sol":"lié au sol contaminé"
+};
+
+const DIS={
+  "Tomate":[
+    {n:"Mildiou",s:"Taches brunes huileuses sur feuilles, tiges et fruits ; duvet blanchâtre sous les feuilles par temps humide.",c:"humide",p:"Aérer les plants, arroser au pied, retirer et éloigner les feuilles atteintes, faire la rotation."},
+    {n:"Flétrissement bactérien",s:"Plant qui flétrit brusquement alors que les feuilles restent vertes ; l'intérieur de la tige coupée brunit.",c:"chaud-humide",p:"Rotation avec une autre famille de cultures, plants sains, bon drainage, éviter de blesser les racines, arracher les plants atteints."},
+    {n:"Mineuse (Tuta absoluta)",s:"Galeries claires dans les feuilles, fruits percés ou creusés.",c:"chaud",p:"Pièges à phéromones, protéger la pépinière, retirer feuilles et fruits attaqués, nettoyer les résidus."}
+  ],
+  "Piment":[
+    {n:"Acariens",s:"Feuilles enroulées vers le bas, bronzées ou argentées, fines toiles sous les feuilles.",c:"chaud-sec",p:"Éviter le stress hydrique, regarder le dessous des feuilles chaque semaine, retirer les feuilles très atteintes."},
+    {n:"Thrips",s:"Stries argentées, feuilles et fleurs déformées, fruits marqués.",c:"chaud-sec",p:"Désherber autour de la parcelle, pièges collants bleus, surveiller les jeunes pousses."},
+    {n:"Virus (enroulement, mosaïque)",s:"Feuilles jaunies ou déformées, plants rabougris.",c:"chaud",p:"Lutter contre les mouches blanches et les pucerons, arracher les plants atteints, protéger la pépinière."}
+  ],
+  "Gombo":[
+    {n:"Jassides (cicadelles)",s:"Bords des feuilles qui jaunissent puis brunissent, feuilles enroulées.",c:"chaud-sec",p:"Surveiller dès la levée, éviter le stress hydrique, désherber."},
+    {n:"Virus du jaunissement des nervures",s:"Nervures jaunes, feuilles déformées, fruits petits et durs.",c:"chaud",p:"Combattre les mouches blanches, arracher les plants atteints, ne pas semer à côté d'une parcelle atteinte."},
+    {n:"Nématodes à galles",s:"Petites boules (galles) sur les racines, plants chétifs qui flétrissent aux heures chaudes.",c:"sol",p:"Rotation avec des cultures peu sensibles, matière organique, ne pas replanter au même endroit."}
+  ],
+  "Carotte":[
+    {n:"Alternariose",s:"Taches brunes à bord jaune sur le feuillage, qui sèche à partir des vieilles feuilles.",c:"humide",p:"Semences saines, rotation, éviter d'arroser le feuillage, retirer les feuilles très atteintes."},
+    {n:"Nématodes à galles",s:"Racines fourchues, déformées ou couvertes de petites galles.",c:"sol",p:"Rotation, matière organique, éviter les parcelles déjà infestées."},
+    {n:"Fonte des semis",s:"Jeunes plants qui pourrissent au collet et tombent après la levée.",c:"humide",p:"Sol bien drainé, ne pas semer trop dense, éviter l'excès d'eau à la levée."}
+  ],
+  "Oignon":[
+    {n:"Mildiou",s:"Taches pâles allongées sur les feuilles qui se couchent, parfois un duvet violacé.",c:"humide",p:"Éviter l'excès d'eau, espacer correctement, rotation, retirer les feuilles atteintes."},
+    {n:"Thrips",s:"Stries argentées sur les feuilles, pointes qui sèchent.",c:"chaud-sec",p:"Surveiller chaque semaine, désherber, éviter le stress hydrique."},
+    {n:"Pourriture du bulbe",s:"Bulbes mous, odeur désagréable, collet qui pourrit.",c:"humide",p:"Bon drainage, arrêter d'arroser quelques semaines avant la récolte, bien sécher avant stockage."}
+  ],
+  "Poivron":[
+    {n:"Pourriture apicale",s:"Tache brune et enfoncée au bout du fruit.",c:"arrosage",p:"Arrosage régulier, apports de calcium si besoin, éviter les excès d'engrais azotés."},
+    {n:"Virus transmis par insectes",s:"Feuilles jaunes ou déformées, plants rabougris, fruits petits.",c:"chaud",p:"Combattre pucerons et mouches blanches, arracher les plants atteints."},
+    {n:"Acariens",s:"Feuilles bronzées et enroulées, fines toiles sous les feuilles.",c:"chaud-sec",p:"Éviter le stress hydrique, vérifier le dessous des feuilles chaque semaine."}
+  ],
+  "Concombre":[
+    {n:"Oïdium",s:"Poudre blanche sur les feuilles qui finissent par sécher.",c:"chaud",p:"Bonne aération, éviter l'excès d'azote, retirer les feuilles atteintes."},
+    {n:"Mildiou",s:"Taches jaunes à angles nets sur les feuilles, duvet grisâtre dessous par temps humide.",c:"humide",p:"Arroser au pied, aérer, rotation, retirer les feuilles atteintes."},
+    {n:"Mouche blanche et virus",s:"Insectes blancs sous les feuilles, mosaïque ou jaunissement.",c:"chaud",p:"Pièges collants jaunes, retirer les plants atteints, désherber."}
+  ],
+  "Chou":[
+    {n:"Teigne des crucifères",s:"Feuilles trouées par de petites chenilles vertes, pommes abîmées.",c:"chaud",p:"Surveiller dès la reprise, retirer les chenilles à la main, filet de protection, éviter les cultures de choux en continu."},
+    {n:"Pourriture noire",s:"Bords des feuilles qui jaunissent en V, nervures noircies.",c:"humide",p:"Semences saines, rotation, éviter les blessures et l'arrosage sur feuilles."},
+    {n:"Pucerons",s:"Colonies grises sous les feuilles, feuilles qui s'enroulent et collent.",c:"chaud-sec",p:"Surveiller le dessous des feuilles, désherber, favoriser les auxiliaires (coccinelles)."}
+  ],
+  "Autre":[]
+};
+
+const GROUPE_SOL={
+  "Sableux":{icone:"🏜️",
+    txt:"Sol léger : facile à travailler et il se réchauffe vite, mais il retient peu l'eau et les engrais.",
+    irrig:"Petits arrosages fréquents (tous les jours, voire 2 apports par forte chaleur).",
+    conseils:["Apporter régulièrement du compost ou du fumier bien décomposé pour retenir l'eau.","Pailler le sol pour limiter l'évaporation.","Fractionner les engrais en plusieurs petits apports pour éviter qu'ils soient lessivés.","Surveiller les nématodes (galles sur les racines), plus fréquents en sol sableux."]},
+  "Limoneux":{icone:"🌾",
+    txt:"Sol équilibré : bonne réserve en eau et en éléments nutritifs, assez facile à travailler.",
+    irrig:"Arrosage modéré et régulier, environ tous les 2 jours.",
+    conseils:["Griffer légèrement la surface si une croûte se forme après la pluie ou l'arrosage.","Éviter de piétiner ou de tasser le sol humide.","Entretenir la matière organique avec du compost."]},
+  "Argileux":{icone:"🧱",
+    txt:"Sol lourd : retient beaucoup d'eau et de nutriments, mais se tasse et s'asphyxie facilement.",
+    irrig:"Arrosages moins fréquents (tous les 3 à 4 jours), plus longs, sans laisser l'eau stagner.",
+    conseils:["Cultiver sur planches surélevées ou en buttes pour mieux drainer.","Ne pas travailler le sol quand il est trop humide (il se compacte).","Ajouter du compost pour l'alléger.","Attention aux pourritures de racines et de collet en cas d'excès d'eau ; la carotte peut se déformer."]}
+};
+const FREQ_IRRIG={"Sableux":"tous les jours, voire 2 petits apports par forte chaleur","Limoneux":"environ tous les 2 jours","Argileux":"tous les 3 à 4 jours, en apports plus longs","":"tous les 1 à 2 jours, puis ajuste en vérifiant l'humidité du sol à 10 cm"};
+
+/* ---------- Utilitaires ---------- */
+function todayIso(){return new Date().toISOString().slice(0,10)}
+function jourLabel(iso){return new Date(iso+"T00:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}
+function parcNom(id){const p=parcelles.find(x=>String(x.id)===String(id));return p?p.nom:"Général"}
+function refreshParcSelects(){
+  ["iParc","xParc","hParc"].forEach(id=>{
+    const sel=document.getElementById(id);if(!sel)return;
+    const cur=sel.value;
+    sel.innerHTML='<option value="">'+(id==="iParc"?"Saisie manuelle":"Aucune / général")+'</option>'+parcelles.map(p=>`<option value="${p.id}">${esc(p.nom)} (${esc(p.culture)})</option>`).join("");
+    if(cur&&parcelles.some(p=>String(p.id)===cur))sel.value=cur;
+  });
+}
+function meteoJours(){
+  if(!meteo||!meteo.time)return null;
+  const t=todayIso();
+  const idx=meteo.time.map((d,i)=>i).filter(i=>meteo.time[i]>=t);
+  if(!idx.length)return null;
+  const pick=a=>idx.map(i=>a[i]);
+  return {time:pick(meteo.time),tmax:pick(meteo.tmax),tmin:pick(meteo.tmin),pluie:pick(meteo.pluie),et0:pick(meteo.et0)};
+}
+function statsMeteo(m){
+  if(!m||!m.time.length)return null;
+  const n=m.time.length,sum=a=>a.reduce((x,y)=>x+y,0);
+  return {tmax:sum(m.tmax)/n,tmin:sum(m.tmin)/n,pluie:sum(m.pluie),joursPluie:m.pluie.filter(x=>x>=1).length};
+}
+function statutTemp(c,tmin,tmax){
+  const t=TEMP[c];
+  if(!t)return {e:"•",k:"na"};
+  if(tmax>t.chaud)return {e:"🔥",k:"chaud"};
+  if(tmin<t.froid)return {e:"🥶",k:"froid"};
+  if(tmin>=t.opt[0]&&tmax<=t.opt[1])return {e:"✅",k:"ok"};
+  return {e:"🟡",k:"moy"};
+}
+function risqueCond(c,s){
+  if(!s)return false;
+  if(c==="humide")return (s.joursPluie>=2||s.pluie>=10)&&s.tmax<=34;
+  if(c==="chaud-sec")return s.tmax>=33&&s.pluie<5;
+  if(c==="chaud")return s.tmax>=32;
+  if(c==="chaud-humide")return s.tmax>=30&&s.pluie>=10;
+  return false;
+}
+function contexteAgro(c){
+  const l=[];
+  const p=parcelles.find(x=>x.culture===c&&x.texture);
+  if(p)l.push("Texture du sol (parcelle "+p.nom+") : "+p.texture.nom);
+  const m=meteoJours();
+  if(m){
+    const s=statsMeteo(m);
+    l.push("Météo prévue sur "+m.time.length+" jours ("+meteo.ville+") : températures moyennes "+Math.round(s.tmin)+" à "+Math.round(s.tmax)+" °C, pluie totale "+Math.round(s.pluie)+" mm");
+  }
+  return l.length?"\n"+l.join("\n"):"";
+}
+
+/* ---------- Météo et températures ---------- */
+async function chargerMeteo(){
+  const ville=document.getElementById("mVille").value;
+  villeSel=ville;save("ville",ville);
+  const [lat,lon]=VILLES[ville];
+  const box=document.getElementById("meteoRes");
+  box.innerHTML='<p class="empty">Chargement de la météo...</p>';
+  let hors=false;
+  try{
+    const ctrl=new AbortController();
+    const to=setTimeout(()=>ctrl.abort(),12000);
+    const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration&forecast_days=7&timezone=Africa%2FDakar";
+    const r=await fetch(url,{signal:ctrl.signal});
+    clearTimeout(to);
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();
+    const d=j.daily;
+    meteo={ville,maj:new Date().toISOString(),time:d.time,
+      tmax:d.temperature_2m_max.map(x=>Number(x)||0),tmin:d.temperature_2m_min.map(x=>Number(x)||0),
+      pluie:d.precipitation_sum.map(x=>Number(x)||0),et0:d.et0_fao_evapotranspiration.map(x=>Number(x)||0),
+      actuelle:j.current?j.current.temperature_2m:null};
+    save("meteo",meteo);
+  }catch(e){
+    if(!meteo||meteo.ville!==ville){
+      box.innerHTML='<div class="warn">Impossible de charger la météo (connexion internet ?). Tu peux utiliser les relevés manuels et indiquer l\'ETP à la main pour l\'irrigation.</div>';
+      return;
+    }
+    hors=true;
+  }
+  renderMeteo(hors);
+}
+function renderMeteo(hors){
+  const box=document.getElementById("meteoRes");
+  if(!meteo){box.innerHTML="";return;}
+  const m=meteoJours();
+  if(!m){box.innerHTML='<p class="empty">Les données enregistrées sont trop anciennes. Recharge la météo.</p>';return;}
+  const c=document.getElementById("mCult").value,t=TEMP[c];
+  let nC=0,nF=0;
+  const rows=m.time.map((d,i)=>{
+    const s=statutTemp(c,m.tmin[i],m.tmax[i]);
+    if(s.k==="chaud")nC++;
+    if(s.k==="froid")nF++;
+    return `<div class="line"><span>${s.e} <b>${jourLabel(d)}</b></span><span class="small">${Math.round(m.tmin[i])}° / ${Math.round(m.tmax[i])}° · pluie ${m.pluie[i].toFixed(1)} mm</span></div>`;
+  }).join("");
+  let adv="";
+  if(t){
+    if(nC)adv+=`<div class="warn">🔥 <b>${nC} jour${nC>1?"s":""} trop chaud${nC>1?"s":""}</b> pour ${esc(c)} (au-dessus de ${t.chaud} °C) : arrose tôt le matin ou en fin de journée, paille le sol, ombrage léger sur les jeunes plants, évite de traiter aux heures chaudes.</div>`;
+    if(nF)adv+=`<div class="warn">🥶 <b>${nF} nuit${nF>1?"s":""} trop fraîche${nF>1?"s":""}</b> pour ${esc(c)} (sous ${t.froid} °C) : protège les jeunes plants (paillage, voile) et évite les semis sensibles.</div>`;
+    if(!nC&&!nF)adv+=`<div class="good">✅ Les températures prévues restent dans la plage tolérée par ${esc(c)} (idéal : ${t.opt[0]} à ${t.opt[1]} °C).</div>`;
+  }else adv='<p class="small">Pas de seuils de température pour « Autre » : choisis une culture précise.</p>';
+  const s=statsMeteo(m);
+  const risques=(DIS[c]||[]).filter(d=>risqueCond(d.c,s));
+  let rhtml;
+  if(risques.length){
+    rhtml=risques.map(d=>`<div class="warn">⚠️ <b>${esc(d.n)}</b> (${esc(COND_TXT[d.c])}) : les conditions de la semaine lui sont favorables. À surveiller : ${esc(d.s)}</div>`).join("");
+  }else{
+    rhtml='<div class="good">Aucune condition particulièrement favorable aux maladies connues de cette culture cette semaine. Continue d\'observer tes plants 2 fois par semaine.</div>';
+  }
+  box.innerHTML=
+    `<p class="small">${esc(meteo.ville)} · ${hors?"données hors connexion du ":"mise à jour le "}${fdate(new Date(meteo.maj))}${(!hors&&meteo.actuelle!=null)?" · actuellement "+Math.round(meteo.actuelle)+" °C":""}</p>`+
+    `<div>${rows}</div><p class="small">✅ idéal · 🟡 acceptable · 🔥 trop chaud · 🥶 trop frais (pour ${esc(c)})</p>`+
+    adv+`<h3>🦠 Risques sanitaires de la semaine</h3>`+rhtml+
+    `<p class="small">Indications générales d'après la chaleur et la pluie prévues. Les seuils sont indicatifs.</p>`;
+}
+
+function addReleve(){
+  const mn=document.getElementById("rMin").value,mx=document.getElementById("rMax").value;
+  if(mn===""||mx===""){alert("Indique le minimum et le maximum.");return;}
+  const a=Number(mn),b=Number(mx);
+  if(a>b){alert("Le minimum ne peut pas dépasser le maximum.");return;}
+  releves.unshift({id:Date.now(),date:document.getElementById("rDate").value||todayIso(),min:a,max:b});
+  save("releves",releves);
+  document.getElementById("rMin").value="";document.getElementById("rMax").value="";
+  renderReleves();
+}
+function renderReleves(){
+  const c=document.getElementById("mCult").value;
+  const el=document.getElementById("listReleves"),bil=document.getElementById("bilanReleves");
+  if(!releves.length){el.innerHTML='<p class="empty">Aucun relevé.</p>';bil.innerHTML="";return;}
+  const limite=Date.now()-7*86400000;
+  const rec=releves.filter(r=>new Date(r.date+"T00:00:00").getTime()>=limite);
+  let nC=0,nF=0;
+  rec.forEach(r=>{const s=statutTemp(c,r.min,r.max);if(s.k==="chaud")nC++;if(s.k==="froid")nF++;});
+  bil.innerHTML=TEMP[c]?`<div class="tot"><div>Relevés (7 j)<strong>${rec.length}</strong></div><div>Jours trop chauds<strong class="${nC?"neg":"pos"}">${nC}</strong></div><div>Jours trop frais<strong class="${nF?"neg":"pos"}">${nF}</strong></div></div>`:"";
+  el.innerHTML=[...releves].sort((a,b)=>a.date<b.date?1:-1).slice(0,10).map(r=>{
+    const s=statutTemp(c,r.min,r.max);
+    return `<div class="item"><div class="top"><div>${s.e} <b>${fdate(new Date(r.date+"T00:00:00"))}</b><br><span class="small">${r.min}° / ${r.max}°</span></div><button class="del" data-del2="releves" data-id="${r.id}">Suppr.</button></div></div>`;
+  }).join("");
+}
+
+/* ---------- Irrigation ---------- */
+function kcStade(c,st){
+  const k=KC[c]||KC["Autre"];
+  const map={"Jeune plant":k[0],"Croissance":(k[0]+k[1])/2,"Floraison":k[1],"Fructification":k[1],"Proche de la récolte":k[2]};
+  return map[st]!==undefined?map[st]:k[1];
+}
+function stadeAuto(p){
+  const c=CULT[p.culture];
+  if(!p.date||!c||!c.cycle)return null;
+  const jours=(Date.now()-new Date(p.date+"T00:00:00"))/86400000;
+  const f=jours/((c.cycle[0]+c.cycle[1])/2);
+  if(f<0.2)return "Jeune plant";
+  if(f<0.45)return "Croissance";
+  if(f<0.65)return "Floraison";
+  if(f<0.85)return "Fructification";
+  return "Proche de la récolte";
+}
+function calculerIrrigation(){
+  const c=document.getElementById("iCult").value,st=document.getElementById("iStade").value;
+  const surf=Number(document.getElementById("iSurf").value);
+  const eff=Number(document.getElementById("iSys").value)||0.75;
+  const tex=document.getElementById("iTex").value;
+  const debit=Number(document.getElementById("iDebit").value);
+  if(!surf||surf<=0){alert("Indique la surface de la parcelle (m²).");return;}
+  const kc=kcStade(c,st);
+  const m=meteoJours();
+  let jours,source;
+  if(m){
+    jours=m.time.map((d,i)=>({d,et0:m.et0[i],pluie:m.pluie[i]}));
+    source="météo de "+meteo.ville;
+  }else{
+    const e=Number(document.getElementById("iEt0").value);
+    if(!e||e<=0){alert("Charge d'abord la météo, ou indique l'ETP en mm/jour.");return;}
+    jours=[{d:null,et0:e,pluie:0}];
+    source="ETP saisie à la main";
+  }
+  const calc=jours.map(j=>{
+    const etc=j.et0*kc;
+    const net=Math.max(0,etc-j.pluie*0.8);
+    return {d:j.d,etc,pluie:j.pluie,litres:net*surf/eff};
+  });
+  const total=calc.reduce((s,x)=>s+x.litres,0);
+  const moy=total/calc.length;
+  const arrondi=n=>Math.round(n).toLocaleString("fr-FR");
+  let html=`<div class="good"><b>Besoin moyen : ${arrondi(moy)} litres par jour</b> pour ${surf.toLocaleString("fr-FR")} m²<br><span class="small">Kc ${kc.toFixed(2)} (${esc(st.toLowerCase())}) · efficacité ${Math.round(eff*100)} % · source : ${esc(source)}${calc.length>1?" · total "+calc.length+" jours : "+arrondi(total)+" L":""}</span></div>`;
+  if(calc.length>1){
+    html+=calc.map(x=>`<div class="line"><span><b>${jourLabel(x.d)}</b></span><span class="small">ETc ${x.etc.toFixed(1)} mm · pluie ${x.pluie.toFixed(1)} mm · <b>${arrondi(x.litres)} L</b></span></div>`).join("");
+  }
+  html+=`<p><b>Fréquence conseillée :</b> ${esc(FREQ_IRRIG[tex]||FREQ_IRRIG[""])}.</p>`;
+  if(debit>0&&moy>0)html+=`<p><b>Durée d'arrosage moyenne :</b> environ ${Math.round(moy/debit*60)} minutes par jour avec un débit de ${debit.toLocaleString("fr-FR")} L/h.</p>`;
+  if(moy===0)html+='<p class="small">La pluie prévue couvre le besoin : inutile d\'arroser, sauf si le sol est sec à 10 cm.</p>';
+  html+='<p class="small">Contrôle simple : enfonce un doigt à 10 cm. Si la terre est fraîche et forme une boule, attends. Si elle est sèche et s\'effrite, arrose. Estimation indicative : ajuste selon ce que tu observes.</p>';
+  document.getElementById("irrigRes").innerHTML=html;
+}
+function addArrosage(){
+  const l=Number(document.getElementById("aLitres").value);
+  if(!l||l<=0){alert("Indique la quantité d'eau utilisée.");return;}
+  arros.unshift({id:Date.now(),date:document.getElementById("aDate").value||todayIso(),parcId:document.getElementById("iParc").value,litres:l});
+  save("arros",arros);
+  document.getElementById("aLitres").value="";
+  renderArros();
+}
+function renderArros(){
+  const el=document.getElementById("listArros"),bil=document.getElementById("bilanArros");
+  if(!arros.length){el.innerHTML='<p class="empty">Aucun arrosage enregistré.</p>';bil.innerHTML="";return;}
+  const limite=Date.now()-7*86400000,par={};
+  arros.filter(a=>new Date(a.date+"T00:00:00").getTime()>=limite).forEach(a=>{par[a.parcId]=(par[a.parcId]||0)+a.litres});
+  const lignes=Object.keys(par).map(k=>`<div class="line"><span>${esc(parcNom(k))}</span><b>${Math.round(par[k]).toLocaleString("fr-FR")} L</b></div>`).join("");
+  bil.innerHTML=`<h3>Eau utilisée sur 7 jours</h3>${lignes||'<p class="small">Aucun arrosage sur les 7 derniers jours.</p>'}`;
+  el.innerHTML=[...arros].sort((a,b)=>a.date<b.date?1:-1).slice(0,10).map(a=>
+    `<div class="item"><div class="top"><div><b>${esc(parcNom(a.parcId))}</b><br><span class="small">${fdate(new Date(a.date+"T00:00:00"))} · ${Math.round(a.litres).toLocaleString("fr-FR")} L</span></div><button class="del" data-del2="arros" data-id="${a.id}">Suppr.</button></div></div>`
+  ).join("");
+}
+
+/* ---------- Texture du sol ---------- */
+function usda(sa,si,cl){
+  if(si+1.5*cl<15)return "Sable";
+  if(si+2*cl<30)return "Sable limoneux";
+  if((cl>=7&&cl<20&&sa>52)||(cl<7&&si<50))return "Limon sableux";
+  if(si>=80&&cl<12)return "Limon très fin";
+  if(cl>=7&&cl<27&&si>=28&&si<50&&sa<=52)return "Limon (terre franche)";
+  if((si>=50&&cl>=12&&cl<27)||(si>=50&&si<80&&cl<12))return "Limon fin";
+  if(cl>=20&&cl<35&&si<28&&sa>45)return "Limon argilo-sableux";
+  if(cl>=27&&cl<40&&sa>20&&sa<=45)return "Limon argileux";
+  if(cl>=27&&cl<40&&sa<=20)return "Limon argileux fin";
+  if(cl>=35&&sa>45)return "Argile sableuse";
+  if(cl>=40&&si>=40)return "Argile limoneuse";
+  if(cl>=40&&sa<=45&&si<40)return "Argile";
+  return "Texture mixte";
+}
+function groupeSol(nom){
+  if(["Sable","Sable limoneux","Limon sableux"].includes(nom))return "Sableux";
+  if(["Argile sableuse","Argile limoneuse","Argile"].includes(nom))return "Argileux";
+  return "Limoneux";
+}
+document.getElementById("xMeth").addEventListener("change",function(){
+  document.getElementById("xMain").style.display=this.value==="main"?"block":"none";
+  document.getElementById("xBocal").style.display=this.value==="bocal"?"block":"none";
+});
+function analyserSol(){
+  let nom,detail="";
+  if(document.getElementById("xMeth").value==="main"){
+    const noms={sable:"Sable",sablo:"Sable limoneux",limon:"Limon (terre franche)",limarg:"Limon argileux",argile:"Argile"};
+    nom=noms[document.getElementById("xForme").value];
+  }else{
+    let sa=Number(document.getElementById("xSa").value),si=Number(document.getElementById("xSi").value),cl=Number(document.getElementById("xCl").value);
+    const tot=sa+si+cl;
+    if(tot<=0){alert("Indique les pourcentages de sable, limon et argile.");return;}
+    if(tot<95||tot>105){alert("Le total fait "+Math.round(tot)+" % : il doit faire environ 100. Vérifie tes mesures.");return;}
+    sa=sa/tot*100;si=si/tot*100;cl=cl/tot*100;
+    nom=usda(sa,si,cl);
+    detail=`<p class="small">Sable ${Math.round(sa)} % · limon ${Math.round(si)} % · argile ${Math.round(cl)} %</p>`;
+  }
+  const g=groupeSol(nom),info=GROUPE_SOL[g];
+  const parcId=document.getElementById("xParc").value;
+  let saved="";
+  if(parcId){
+    const p=parcelles.find(x=>String(x.id)===parcId);
+    if(p){p.texture={nom,groupe:g};save("parcelles",parcelles);renderParcelles();saved=`<p class="small">Résultat enregistré pour la parcelle « ${esc(p.nom)} ».</p>`;}
+  }else saved='<p class="small">Choisis une parcelle pour enregistrer le résultat et l\'utiliser dans l\'irrigation et le diagnostic.</p>';
+  document.getElementById("solRes").innerHTML=
+    `<div class="good"><b>${info.icone} ${esc(nom)}</b> (sol ${esc(g.toLowerCase())})${detail}<br>${esc(info.txt)}</div>`+
+    `<p><b>💧 Irrigation :</b> ${esc(info.irrig)}</p>`+
+    `<ul class="small" style="line-height:1.6;padding-left:18px;color:#333">${info.conseils.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`+
+    `<p class="small">À vérifier aussi : une croûte blanche en surface ou des feuilles brûlées sur les bords peuvent signaler un excès de sel (salinité), fréquent près des zones salées. Demande une analyse au service agricole si tu as un doute.</p>`+saved;
+}
+
+/* ---------- Maladies : guide et suivi ---------- */
+function renderGuide(){
+  const c=document.getElementById("gCult").value,l=DIS[c]||[];
+  const el=document.getElementById("guideRes");
+  if(!l.length){el.innerHTML='<p class="empty">Pas de fiche pour cette culture. Utilise le diagnostic avec photo.</p>';return;}
+  el.innerHTML=l.map(d=>`<div class="item"><b>${esc(d.n)}</b> <span class="pill">${esc(COND_TXT[d.c])}</span><br><span class="small"><b>Signes :</b> ${esc(d.s)}</span><br><span class="small"><b>Prévention :</b> ${esc(d.p)}</span></div>`).join("");
+}
+function addSante(){
+  const prob=document.getElementById("hProb").value.trim();
+  if(!prob){alert("Décris le problème observé.");return;}
+  const pid=document.getElementById("hParc").value;
+  sante.unshift({id:Date.now(),date:todayIso(),parcId:pid,prob,grav:document.getElementById("hGrav").value,action:document.getElementById("hAct").value.trim()});
+  save("sante",sante);
+  const rappel=addDays(todayIso(),7);
+  taches.push({id:Date.now()+1,txt:"Recontrôler : "+prob+(pid?" ("+parcNom(pid)+")":""),date:rappel.toISOString().slice(0,10),fait:false});
+  save("taches",taches);renderTaches();
+  document.getElementById("hProb").value="";document.getElementById("hAct").value="";
+  renderSante();
+}
+function renderSante(){
+  const el=document.getElementById("listSante");
+  if(!sante.length){el.innerHTML='<p class="empty">Aucun problème enregistré.</p>';return;}
+  el.innerHTML=sante.slice(0,20).map(s=>
+    `<div class="item"><div class="top"><div><b>${esc(s.prob)}</b> <span class="pill">${esc(s.grav)}</span><br><span class="small">${esc(parcNom(s.parcId))} · ${fdate(new Date(s.date+"T00:00:00"))}${s.action?" · "+esc(s.action):""}</span></div><button class="del" data-del2="sante" data-id="${s.id}">Suppr.</button></div></div>`
+  ).join("");
+}
+
+/* ====== Scanner ====== */
+let scans=load("scans",[]);
+let dernierScan=null;
+
+function rgb2hsv(r,g,b){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+  let h=0;
+  if(d){
+    if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;
+    h*=60;if(h<0)h+=360;
+  }
+  return {h,s:mx?d/mx:0,v:mx};
+}
+/* Classe un pixel : sain (vert), jaune, brun, ou ignoré (fond) */
+function classePixel(r,g,b){
+  const {h,s,v}=rgb2hsv(r,g,b);
+  if(v<0.15||s<0.22)return "fond";
+  if(h>=75&&h<=170)return "vert";
+  if(h>=45&&h<75&&v>=0.45)return "jaune";
+  if(h>=10&&h<45&&v<0.65&&s>=0.45)return "brun"; /* s élevé : évite de prendre la terre ou le bois pour du brun */
+  return "fond";
+}
+function analyserPixels(data){
+  const c={vert:0,jaune:0,brun:0,fond:0};
+  for(let i=0;i<data.length;i+=4){
+    if(data[i+3]<200){c.fond++;continue;}
+    c[classePixel(data[i],data[i+1],data[i+2])]++;
+  }
+  const feuille=c.vert+c.jaune+c.brun,total=feuille+c.fond;
+  if(!total)return null;
+  return {
+    couverture:feuille/total*100,
+    vert:feuille?c.vert/feuille*100:0,
+    jaune:feuille?c.jaune/feuille*100:0,
+    brun:feuille?c.brun/feuille*100:0
+  };
+}
+function interpreterScan(a,culture){
+  const r=[];
+  if(a.couverture<12)return {niveau:"na",titre:"Feuille non détectée",msgs:["On voit trop peu de feuille. Rapproche-toi, remplis l'image avec la feuille et reprends la photo en pleine lumière, sans ombre ni reflet."]};
+  let niveau="ok",titre="Feuille d'aspect sain";
+  if(a.jaune>=15||a.brun>=8){niveau="moy";titre="Signes à surveiller";}
+  if(a.jaune>=35||a.brun>=20){niveau="haut";titre="Signes marqués";}
+  if(a.jaune>=15)r.push("Jaunissement ("+Math.round(a.jaune)+" %) : causes possibles : manque d'azote ou d'autres éléments, excès ou manque d'eau, racines abîmées, virus ou insectes piqueurs. Regarde le dessous de la feuille et l'état des racines.");
+  if(a.brun>=8)r.push("Zones brunes ou sèches ("+Math.round(a.brun)+" %) : causes possibles : maladie (taches, brûlures), coup de chaleur ou de soleil, manque d'eau, excès d'engrais ou de sel. Regarde si les taches ont un contour net, un duvet ou des anneaux.");
+  if(niveau==="ok")r.push("Peu de jaune ou de brun détectés. Continue la surveillance normale (2 fois par semaine).");
+  const m=meteoJours();
+  if(m&&niveau!=="ok"){
+    const s=statsMeteo(m),t=TEMP[culture];
+    if(t&&s.tmax>t.chaud)r.push("La chaleur prévue ("+Math.round(s.tmax)+" °C en moyenne au maximum) dépasse ce que supporte "+culture+" : le stress thermique peut expliquer une partie des symptômes.");
+    const risques=(DIS[culture]||[]).filter(d=>risqueCond(d.c,s));
+    if(risques.length)r.push("Les conditions de la semaine favorisent : "+risques.map(d=>d.n).join(", ")+".");
+  }
+  return {niveau,titre,msgs:r};
+}
+function chargerImageScan(file){
+  return new Promise((res,rej)=>{
+    const rd=new FileReader();
+    rd.onerror=()=>rej(new Error("lecture"));
+    rd.onload=()=>{
+      const img=new Image();
+      img.onerror=()=>rej(new Error("image"));
+      img.onload=()=>res({img,url:rd.result});
+      img.src=rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+async function scannerFeuille(file){
+  const box=document.getElementById("sfRes");
+  box.innerHTML='<p class="empty">Analyse en cours...</p>';
+  try{
+    const {img,url}=await chargerImageScan(file);
+    const prev=document.getElementById("sfPrev");prev.src=url;prev.style.display="block";
+    /* on n'analyse que le centre de l'image (70 %) : les bords contiennent surtout le fond */
+    const cv=document.getElementById("sfCanvas"),w=240,h=Math.max(1,Math.round(240*img.height/img.width));
+    cv.width=w;cv.height=h;
+    const ctx=cv.getContext("2d");
+    const sx=img.width*0.15,sy=img.height*0.15,sw=img.width*0.7,sh=img.height*0.7;
+    ctx.drawImage(img,sx,sy,sw,sh,0,0,w,h);
+    const a=analyserPixels(ctx.getImageData(0,0,w,h).data);
+    if(!a){box.innerHTML='<div class="warn">Image illisible.</div>';return;}
+    const culture=document.getElementById("sfCult").value;
+    const it=interpreterScan(a,culture);
+    // miniature pour l'historique
+    const th=document.createElement("canvas");th.width=80;th.height=Math.max(1,Math.round(80*img.height/img.width));
+    th.getContext("2d").drawImage(img,0,0,th.width,th.height);
+    dernierScan={date:todayIso(),culture,a,it,thumb:th.toDataURL("image/jpeg",0.6)};
+    const classe=it.niveau==="ok"?"good":it.niveau==="na"?"warn":"warn";
+    let html=`<div class="${classe}"><b>${esc(it.titre)}</b></div>`;
+    if(it.niveau!=="na"){
+      html+=`<div class="tot"><div>Vert sain<strong class="pos">${Math.round(a.vert)} %</strong></div><div>Jaune<strong class="${a.jaune>=15?"neg":""}">${Math.round(a.jaune)} %</strong></div><div>Brun<strong class="${a.brun>=8?"neg":""}">${Math.round(a.brun)} %</strong></div></div>`;
+    }
+    html+=it.msgs.map(m=>`<p class="small" style="color:#333">${esc(m)}</p>`).join("");
+    if(it.niveau!=="na"){
+      html+=`<button onclick="scanVersDiagnostic()">🔎 Envoyer au diagnostic</button><button class="light" onclick="enregistrerScan()">💾 Garder dans l'historique</button>`;
+    }
+    html+=`<p class="small">Mesure des couleurs uniquement : ce n'est pas un diagnostic de maladie. Un fond coloré, une ombre ou une feuille naturellement claire peuvent fausser le résultat.</p>`;
+    box.innerHTML=html;
+  }catch(e){
+    box.innerHTML='<div class="warn">Impossible de lire cette photo. Essaie une autre image.</div>';
+  }
+}
+function enregistrerScan(){
+  if(!dernierScan)return;
+  scans.unshift({id:Date.now(),date:dernierScan.date,culture:dernierScan.culture,vert:Math.round(dernierScan.a.vert),jaune:Math.round(dernierScan.a.jaune),brun:Math.round(dernierScan.a.brun),titre:dernierScan.it.titre,thumb:dernierScan.thumb});
+  scans=scans.slice(0,20);
+  try{localStorage.setItem("myagro_scans",JSON.stringify(scans))}catch(e){}
+  renderScans();
+  alert("Scan enregistré.");
+}
+function renderScans(){
+  const el=document.getElementById("listScans");
+  if(!scans.length){el.innerHTML='<p class="empty">Aucun scan enregistré.</p>';return;}
+  el.innerHTML=scans.map(s=>`<div class="item"><div class="top" style="align-items:center"><img src="${s.thumb}" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px"><div style="flex:1"><b>${esc(s.culture)}</b> — ${esc(s.titre)}<br><span class="small">${fdate(new Date(s.date+"T00:00:00"))} · vert ${s.vert} % · jaune ${s.jaune} % · brun ${s.brun} %</span></div><button class="del" data-del2="scans" data-id="${s.id}">Suppr.</button></div></div>`).join("");
+}
+function scanVersDiagnostic(){
+  if(!dernierScan)return;
+  const a=dernierScan.a;
+  document.getElementById("culture").value=dernierScan.culture;
+  const txt="Scan couleur de la feuille : vert sain "+Math.round(a.vert)+" %, jaune "+Math.round(a.jaune)+" %, brun "+Math.round(a.brun)+" %.";
+  const s=document.getElementById("symptomes");
+  s.value=(s.value?s.value+"\n":"")+txt;
+  goTab("diag");
+}
+document.getElementById("sfPhoto").addEventListener("change",function(e){
+  const f=e.target.files[0];if(f)scannerFeuille(f);
+});
+
+/* --- Codes QR / codes-barres --- */
+let qrStream=null,qrTimer=null,qrDet=null;
+async function demarrerScan(){
+  const box=document.getElementById("qrRes");
+  if(!("BarcodeDetector" in window)||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    box.innerHTML='<div class="warn">Le scan par caméra n\'est pas disponible sur ce navigateur. Utilise Chrome sur Android, ou saisis le code à la main ci-dessous.</div>';
+    return;
+  }
+  try{
+    qrDet=new BarcodeDetector();
+    qrStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    const v=document.getElementById("qrVideo");
+    v.srcObject=qrStream;v.style.display="block";await v.play();
+    document.getElementById("qrBtn").style.display="none";
+    document.getElementById("qrStop").style.display="block";
+    box.innerHTML='<p class="small">Place le code devant la caméra...</p>';
+    qrTimer=setInterval(async()=>{
+      try{
+        const r=await qrDet.detect(v);
+        if(r&&r.length&&r[0].rawValue){arreterScan();traiterCode(r[0].rawValue);}
+      }catch(e){}
+    },400);
+  }catch(e){
+    arreterScan();
+    box.innerHTML='<div class="warn">Accès à la caméra refusé ou impossible. Autorise la caméra dans le navigateur, ou saisis le code à la main.</div>';
+  }
+}
+function arreterScan(){
+  if(qrTimer){clearInterval(qrTimer);qrTimer=null;}
+  if(qrStream){qrStream.getTracks().forEach(t=>t.stop());qrStream=null;}
+  const v=document.getElementById("qrVideo");
+  if(v){v.style.display="none";v.srcObject=null;}
+  const b=document.getElementById("qrBtn"),s=document.getElementById("qrStop");
+  if(b)b.style.display="block";if(s)s.style.display="none";
+}
+function traiterCode(brut){
+  const code=String(brut||"").trim();
+  const box=document.getElementById("qrRes");
+  if(!code){alert("Indique ou scanne un code.");return;}
+  const it=stock.find(x=>x.code&&x.code.toLowerCase()===code.toLowerCase())||stock.find(x=>x.nom.toLowerCase()===code.toLowerCase());
+  if(it){
+    box.innerHTML=`<div class="good"><b>${esc(it.nom)}</b><br>${it.qte.toLocaleString("fr-FR")} ${esc(it.unite)} en stock</div>
+      <div class="row"><button class="light" data-stock="in" data-id="${it.id}">➕ Entrée</button><button class="light" data-stock="out" data-id="${it.id}">➖ Sortie</button></div>`;
+  }else{
+    box.innerHTML=`<div class="warn">Code <b>${esc(code)}</b> inconnu. Donne un nom pour l'ajouter au stock.</div>
+      <label for="qrNom">Nom de l'article</label><input id="qrNom" placeholder="Ex. engrais NPK 15-15-15">
+      <div class="row"><div><label for="qrQte">Quantité</label><input id="qrQte" type="number" min="0" inputmode="decimal" placeholder="10"></div>
+      <div><label for="qrUnite">Unité</label><select id="qrUnite"><option>kg</option><option>sacs</option><option>litres</option><option>sachets</option><option>doses</option><option>pièces</option></select></div></div>
+      <button data-qrnew="${esc(code)}" onclick="creerArticleScan(this.dataset.qrnew)">➕ Ajouter au stock</button>`;
+  }
+  const lien=lots.find(l=>String(l.id)===code||l.nom.toLowerCase()===code.toLowerCase());
+  if(lien)box.innerHTML+=`<div class="good">🐔 Lot : <b>${esc(lien.nom)}</b> (${esc(lien.espece)}) · ${effectifActuel(lien)} animaux restants</div>`;
+}
+function creerArticleScan(code){
+  const nom=(document.getElementById("qrNom").value||"").trim();
+  if(!nom){alert("Indique le nom de l'article.");return;}
+  stock.push({id:Date.now(),nom,qte:Number(document.getElementById("qrQte").value)||0,unite:document.getElementById("qrUnite").value,seuil:0,code});
+  save("stock",stock);renderStock();renderResume();
+  traiterCode(code);
+}
+
+/* Liens entre les listes */
+document.getElementById("mCult").addEventListener("change",()=>{renderMeteo();renderReleves()});
+document.getElementById("gCult").addEventListener("change",renderGuide);
+document.getElementById("iParc").addEventListener("change",function(){
+  const p=parcelles.find(x=>String(x.id)===this.value);
+  if(!p)return;
+  document.getElementById("iCult").value=p.culture;
+  if(p.surface)document.getElementById("iSurf").value=p.surface;
+  document.getElementById("iTex").value=p.texture?p.texture.groupe:"";
+  const st=stadeAuto(p);
+  if(st)document.getElementById("iStade").value=st;
+});
+
+/* ---------- Vendre ---------- */
+function addOffre(){
+  const prod=vProd.value.trim();
+  if(!prod){alert("Indique le produit à vendre.");return;}
+  offres.unshift({id:Date.now(),prod,qte:vQte.value,unite:vUnite.value,prix:vPrix.value,info:vInfo.value.trim()});
+  save("offres",offres);
+  vProd.value="";vQte.value="";vPrix.value="";vInfo.value="";
+  renderOffres();
+}
+function messageOffre(o){
+  let m=`🌱 À VENDRE : ${o.prod}\n`;
+  if(o.qte)m+=`📦 Quantité : ${o.qte} ${o.unite}\n`;
+  if(o.prix)m+=`💰 Prix : ${Number(o.prix).toLocaleString("fr-FR")} FCFA / ${o.unite==="sacs"?"sac":o.unite==="caisses"?"caisse":o.unite==="bottes"?"botte":o.unite==="pièces"?"pièce":o.unite}\n`;
+  if(o.info)m+=`ℹ️ ${o.info}\n`;
+  if(profil.lieu)m+=`📍 ${profil.lieu}\n`;
+  if(profil.tel)m+=`📞 ${profil.tel}\n`;
+  if(profil.nom)m+=`— ${profil.nom}`;
+  return m.trim();
+}
+function renderOffres(){
+  const el=document.getElementById("listOffres");
+  if(!offres.length){el.innerHTML='<p class="empty">Aucune annonce. Crée ta première annonce ci-dessus.</p>';return;}
+  el.innerHTML=offres.map(o=>
+    `<div class="item"><div class="top"><div><b>${esc(o.prod)}</b><br><span class="small">${o.qte?esc(o.qte)+" "+esc(o.unite):""}${o.prix?" · "+Number(o.prix).toLocaleString("fr-FR")+" FCFA":""}</span></div><button class="del" data-del="offres" data-id="${o.id}">Suppr.</button></div>
+     <div class="row"><button class="wa" data-wa="${o.id}">WhatsApp</button><button class="light" data-copy="${o.id}">📋 Copier (Facebook)</button></div></div>`
+  ).join("");
+}
+
+/* ---------- Accueil ---------- */
+function renderResume(){
+  const t=totaux();
+  const surf=parcelles.reduce((s,p)=>s+(p.surface||0),0);
+  const aFaire=taches.filter(x=>!x.fait).length;
+  const animaux=lots.reduce((s,l)=>s+effectifActuel(l),0);
+  const bas=stockBas().length;
+  document.getElementById("resume").innerHTML=
+    `<div class="tot"><div>Parcelles<strong>${parcelles.length}</strong></div><div>Surface<strong>${surf.toLocaleString("fr-FR")} m²</strong></div><div>Tâches<strong>${aFaire}</strong></div></div>
+     <div class="tot"><div>Bilan<strong class="${t.bilan<0?"neg":"pos"}">${fcfa(t.bilan)}</strong></div><div>Annonces<strong>${offres.length}</strong></div></div>
+     <div class="tot"><div>Animaux<strong>${animaux}</strong></div><div>Stock bas<strong class="${bas?"neg":"pos"}">${bas}</strong></div></div>`;
+}
+
+/* ---------- Événements globaux ---------- */
+document.addEventListener("click",e=>{
+  const d=e.target.closest("[data-del]");
+  if(d){
+    if(!confirm("Supprimer cet élément ?"))return;
+    const id=Number(d.dataset.id),k=d.dataset.del;
+    if(k==="parcelles"){parcelles=parcelles.filter(x=>x.id!==id);save(k,parcelles);renderParcelles()}
+    if(k==="mouvs"){mouvs=mouvs.filter(x=>x.id!==id);save(k,mouvs);renderMouvs()}
+    if(k==="taches"){taches=taches.filter(x=>x.id!==id);save(k,taches);renderTaches()}
+    if(k==="offres"){offres=offres.filter(x=>x.id!==id);save(k,offres);renderOffres();document.getElementById("msgPreview").style.display="none"}
+    return;
+  }
+  const w=e.target.closest("[data-wa]");
+  if(w){
+    const o=offres.find(x=>x.id===Number(w.dataset.wa));
+    if(o)window.open("https://wa.me/?text="+encodeURIComponent(messageOffre(o)),"_blank");
+    return;
+  }
+  const c=e.target.closest("[data-copy]");
+  if(c){
+    const o=offres.find(x=>x.id===Number(c.dataset.copy));
+    if(o){
+      const m=messageOffre(o);
+      const box=document.getElementById("msgPreview");
+      box.textContent=m;box.style.display="block";
+      copierTexte(m,"Annonce copiée. Colle-la dans ta publication Facebook.");
+    }
+  }
+});
+document.addEventListener("change",e=>{
+  const k=e.target.dataset&&e.target.dataset.check;
+  if(k){
+    const t=taches.find(x=>x.id===Number(k));
+    if(t){t.fait=e.target.checked;save("taches",taches);renderTaches();}
+  }
+});
+
+/* ---------- Init ---------- */
+loadIA();
+document.getElementById("mVille").innerHTML=Object.keys(VILLES).map(v=>`<option>${v}</option>`).join("");
+document.getElementById("mVille").value=VILLES[villeSel]?villeSel:"Thiès";
+["mCult","iCult","gCult","sfCult"].forEach(id=>{
+  document.getElementById(id).innerHTML=LISTE.map(c=>`<option>${c}</option>`).join("");
+});
+["sDate","rDate","aDate"].forEach(id=>{document.getElementById(id).value=todayIso()});
+loadProfil();renderParcelles();renderMouvs();renderTaches();renderOffres();renderConseil();
+renderLots();renderSoins();renderStock();renderFicheElev();
+renderScans();
+refreshParcSelects();renderMeteo();renderReleves();renderArros();renderGuide();renderSante();renderResume();
+</script>
+
+<script>
+/* ---------- Installation (PWA) ---------- */
+let evInstall=null;
+function estInstallee(){
+  return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||window.navigator.standalone===true;
+}
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();evInstall=e;
+  if(estInstallee())return;
+  document.getElementById("installCard").style.display="block";
+  document.getElementById("installBtn").style.display="block";
+});
+window.addEventListener("appinstalled",()=>{
+  evInstall=null;document.getElementById("installCard").style.display="none";
+});
+async function lancerInstall(){
+  if(!evInstall)return;
+  evInstall.prompt();
+  try{await evInstall.userChoice}catch(e){}
+  evInstall=null;document.getElementById("installCard").style.display="none";
+}
+/* iPhone/iPad : pas de bouton automatique, on explique le geste */
+(function(){
+  const ua=navigator.userAgent||"";
+  const ios=/iPad|iPhone|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(ios&&!estInstallee()){
+    document.getElementById("installCard").style.display="block";
+    document.getElementById("installTxt").textContent="Sur iPhone : touche le bouton Partager de Safari, puis « Sur l'écran d'accueil ».";
+  }
+})();
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{});});
+}
+</script>
+</body>
+</html>
